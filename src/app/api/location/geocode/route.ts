@@ -10,6 +10,10 @@
  *  2. OpenStreetMap Nominatim (free fallback when no Google key is configured or on Google error)
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { errorResponse, handleApiError, successResponse } from '@/lib/utils/response';
+import { logger } from '@/lib/utils/logger';
+
+const EXTERNAL_TIMEOUT_MS = 8000;
 
 export interface GeocodeResult {
     lat: number;
@@ -91,7 +95,10 @@ async function geocodeWithGoogle(
             : `latlng=${params.lat},${params.lng}`;
 
     const url = `https://maps.googleapis.com/maps/api/geocode/json?${qs}&language=en&key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, { next: { revalidate: 300 } });
+    const res = await fetch(url, {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+    });
     if (!res.ok) {
         throw new Error(`Google Geocoding HTTP ${res.status}`);
     }
@@ -119,6 +126,7 @@ async function reverseWithNominatim(lat: number, lng: number): Promise<GeocodeRe
             'Accept-Language': 'en',
         },
         next: { revalidate: 300 },
+        signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
     });
 
     if (!res.ok) throw new Error(`Nominatim returned ${res.status}`);
@@ -162,6 +170,7 @@ async function forwardWithNominatim(address: string): Promise<GeocodeResult | nu
             'Accept-Language': 'en',
         },
         next: { revalidate: 300 },
+        signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
     });
 
     if (!res.ok) throw new Error(`Nominatim search returned ${res.status}`);
@@ -184,12 +193,16 @@ async function forwardWithNominatim(address: string): Promise<GeocodeResult | nu
         };
     }>;
 
-    if (!items.length) return null;
+    if (!Array.isArray(items) || !items.length) return null;
     const item = items[0];
+    const parsedLat = parseFloat(item.lat);
+    const parsedLng = parseFloat(item.lon);
+    if (!Number.isFinite(parsedLat) || !Number.isFinite(parsedLng)) return null;
+
     const a = item.address ?? {};
     return {
-        lat: parseFloat(item.lat),
-        lng: parseFloat(item.lon),
+        lat: parsedLat,
+        lng: parsedLng,
         display: item.display_name,
         road: a.road ?? '',
         suburb: a.suburb ?? a.neighbourhood ?? '',
@@ -202,87 +215,87 @@ async function forwardWithNominatim(address: string): Promise<GeocodeResult | nu
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-    const address = req.nextUrl.searchParams.get('address')?.trim();
-    const lat = req.nextUrl.searchParams.get('lat');
-    const lng = req.nextUrl.searchParams.get('lng');
-    const googleKey = getGoogleServerKey();
+    try {
+        const address = req.nextUrl.searchParams.get('address')?.trim();
+        const lat = req.nextUrl.searchParams.get('lat');
+        const lng = req.nextUrl.searchParams.get('lng');
+        const googleKey = getGoogleServerKey();
 
-    if (address) {
-        try {
-            if (googleKey) {
-                try {
-                    const result = await geocodeWithGoogle({ address }, googleKey);
-                    if (result) return NextResponse.json({ success: true, data: result });
-                } catch (err) {
-                    console.warn('[Geocode][Google forward fallback]', err);
+        if (address) {
+            try {
+                if (googleKey) {
+                    try {
+                        const result = await geocodeWithGoogle({ address }, googleKey);
+                        if (result) return successResponse(result, 'Address geocoded');
+                    } catch (err) {
+                        logger.warn('Geocode Google forward fallback', err);
+                    }
                 }
-            }
 
-            const nom = await forwardWithNominatim(address);
-            if (!nom) {
-                return NextResponse.json({ success: false, message: 'Address not found' }, { status: 404 });
+                const nom = await forwardWithNominatim(address);
+                if (!nom) {
+                    return errorResponse('Address not found', 'NOT_FOUND', 404);
+                }
+                return successResponse(nom, 'Address geocoded');
+            } catch (err) {
+                logger.error('Geocode forward lookup failed', err);
+                return errorResponse('Geocoding service unavailable', 'SERVICE_UNAVAILABLE', 503);
             }
-            return NextResponse.json({ success: true, data: nom });
-        } catch (err) {
-            console.error('[Geocode forward]', err);
-            return NextResponse.json(
-                { success: false, message: 'Geocoding service unavailable' },
-                { status: 503 }
+        }
+
+        if (!lat || !lng) {
+            return errorResponse('Either lat & lng or address is required', 'VALIDATION_ERROR', 400);
+        }
+
+        const latN = parseFloat(lat);
+        const lngN = parseFloat(lng);
+
+        if (Number.isNaN(latN) || Number.isNaN(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
+            return errorResponse(
+                'lat (-90..90) and lng (-180..180) must be valid numbers',
+                'VALIDATION_ERROR',
+                400
             );
         }
-    }
 
-    if (!lat || !lng) {
-        return NextResponse.json(
-            { success: false, message: 'Either lat & lng or address is required' },
-            { status: 400 }
-        );
-    }
-
-    const latN = parseFloat(lat);
-    const lngN = parseFloat(lng);
-
-    if (isNaN(latN) || isNaN(lngN) || latN < -90 || latN > 90 || lngN < -180 || lngN > 180) {
-        return NextResponse.json(
-            { success: false, message: 'lat (-90..90) and lng (-180..180) must be valid numbers' },
-            { status: 400 }
-        );
-    }
-
-    if (googleKey) {
-        try {
-            const googleResult = await geocodeWithGoogle({ lat: latN, lng: lngN }, googleKey);
-            if (googleResult) {
-                return NextResponse.json({ success: true, data: googleResult });
+        if (googleKey) {
+            try {
+                const googleResult = await geocodeWithGoogle({ lat: latN, lng: lngN }, googleKey);
+                if (googleResult) {
+                    return successResponse(googleResult, 'Coordinates reverse-geocoded');
+                }
+            } catch (err) {
+                logger.warn('Geocode Google reverse fallback', err);
             }
-        } catch (err) {
-            console.warn('[Geocode][Google reverse fallback]', err);
         }
-    }
 
-    try {
-        const result = await reverseWithNominatim(latN, lngN);
-        return NextResponse.json({ success: true, data: result });
+        try {
+            const result = await reverseWithNominatim(latN, lngN);
+            return successResponse(result, 'Coordinates reverse-geocoded');
+        } catch (err) {
+            logger.error('Geocode reverse lookup failed', err);
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: 'Reverse geocoding service unavailable',
+                    error: { code: 'SERVICE_UNAVAILABLE', details: [] },
+                    data: {
+                        lat: latN,
+                        lng: lngN,
+                        display: `${latN.toFixed(4)}, ${lngN.toFixed(4)}`,
+                        road: '',
+                        suburb: '',
+                        city: '',
+                        state: '',
+                        country: '',
+                        postcode: '',
+                        provider: 'fallback',
+                    } satisfies GeocodeResult,
+                },
+                { status: 200 }
+            );
+        }
     } catch (err) {
-        console.error('[Geocode]', err);
-        return NextResponse.json(
-            {
-                success: false,
-                message: 'Reverse geocoding service unavailable',
-                data: {
-                    lat: latN,
-                    lng: lngN,
-                    display: `${latN.toFixed(4)}, ${lngN.toFixed(4)}`,
-                    road: '',
-                    suburb: '',
-                    city: '',
-                    state: '',
-                    country: '',
-                    postcode: '',
-                    provider: 'fallback',
-                } satisfies GeocodeResult,
-            },
-            { status: 200 }
-        );
+        return handleApiError(err);
     }
 }

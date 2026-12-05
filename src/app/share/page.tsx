@@ -13,6 +13,7 @@ import { useSearchParams } from 'next/navigation';
 import { googleMapsPinUrl } from '@/lib/utils/geo';
 import { TrackingMap } from '@/components/map/TrackingMap';
 import { ILocationEvent } from '@/lib/types/device.types';
+import { getErrorMessage, parseJsonSafely } from '@/lib/utils/errorMessage';
 
 interface DeviceShareInfo {
     name: string;
@@ -211,9 +212,13 @@ function ShareContent() {
             let address = '';
             try {
                 const geo = await fetch(`/api/location/geocode?lat=${coords.latitude}&lng=${coords.longitude}`);
-                const geoBody = (await geo.json()) as { data?: { display: string } };
-                address = geoBody.data?.display?.split(',').slice(0, 3).join(',') ?? '';
-            } catch { /* ignore */ }
+                if (geo.ok) {
+                    const geoBody = await parseJsonSafely<{ data?: { display: string } }>(geo, {});
+                    address = geoBody.data?.display?.split(',').slice(0, 3).join(',') ?? '';
+                }
+            } catch {
+                /* reverse geocode is non-critical */
+            }
 
             setPushStatus((p) => ({
                 total: p.total + 1,
@@ -225,8 +230,7 @@ function ShareContent() {
                 error: '',
             }));
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Push failed';
-            setPushStatus((p) => ({ ...p, error: msg }));
+            setPushStatus((p) => ({ ...p, error: getErrorMessage(err, 'Push failed') }));
         }
     }, [token, clearTimers, releaseWakeLock]);
 
@@ -349,11 +353,11 @@ function ShareContent() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ considerIp: true }),
             });
-            const body = (await res.json()) as {
-                success: boolean;
+            const body = await parseJsonSafely<{
+                success?: boolean;
                 data?: { lat: number; lng: number; accuracy: number };
                 message?: string;
-            };
+            }>(res, {});
             if (!res.ok || !body.success || !body.data) {
                 throw new Error(body.message ?? 'Network geolocation unavailable');
             }
@@ -372,7 +376,7 @@ function ShareContent() {
             setStatus('error');
             setPushStatus((p) => ({
                 ...p,
-                error: err instanceof Error ? err.message : 'Fallback geolocation failed',
+                error: getErrorMessage(err, 'Fallback geolocation failed'),
             }));
         }
     }, [ensureConsent, pushCoords, requestWakeLock]);

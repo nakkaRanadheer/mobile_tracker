@@ -4,6 +4,7 @@ const api = axios.create({
     baseURL: '/api',
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true, // send HttpOnly cookies
+    timeout: 15_000,
 });
 
 // Dispatch a custom event that AuthGuard/providers can listen to for 401 redirects

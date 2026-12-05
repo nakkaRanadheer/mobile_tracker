@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { UserModel, UserDocument } from '@/lib/models/User';
 import { connectDB } from '@/lib/db/mongoose';
 import { normalisePhone } from '@/lib/utils/phone';
@@ -8,6 +9,7 @@ export async function findUserByEmail(email: string): Promise<UserDocument | nul
 }
 
 export async function findUserById(id: string): Promise<UserDocument | null> {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
     await connectDB();
     return UserModel.findById(id);
 }
@@ -33,6 +35,7 @@ export async function updateUser(
     id: string,
     data: Partial<Pick<UserDocument, 'name' | 'phone' | 'phoneVerified'>>
 ): Promise<UserDocument | null> {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
     await connectDB();
     return UserModel.findByIdAndUpdate(id, { $set: data }, { new: true });
 }

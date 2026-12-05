@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginInput } from '@/lib/validations/auth.schema';
 import { useLogin } from '@/hooks/useAuth';
 import Link from 'next/link';
-import { AxiosError } from 'axios';
+import { getErrorMessage } from '@/lib/utils/errorMessage';
 
 export default function LoginPage() {
     const login = useLogin();
@@ -16,10 +16,9 @@ export default function LoginPage() {
 
     const onSubmit = (data: LoginInput) => login.mutate(data);
 
-    const serverError =
-        login.error instanceof AxiosError
-            ? (login.error.response?.data as { message?: string })?.message
-            : null;
+    const serverError = login.error
+        ? getErrorMessage(login.error, 'Sign in failed. Please check your credentials.')
+        : null;
 
     return (
         <div

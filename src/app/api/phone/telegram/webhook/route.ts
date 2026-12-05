@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleTelegramWebhook, TelegramUpdate } from '@/lib/services/telegramVerify.service';
+import { logger } from '@/lib/utils/logger';
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
     const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         }
         return NextResponse.json({ ok: true });
     } catch (err) {
-        console.error('[Telegram webhook]', err);
+        logger.error('Telegram webhook processing failed', err);
         return NextResponse.json({ ok: true });
     }
 }

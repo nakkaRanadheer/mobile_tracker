@@ -14,6 +14,7 @@ import { connectDB } from '@/lib/db/mongoose';
 import { PhoneVerificationModel } from '@/lib/models/PhoneVerification';
 import { updateUser } from '@/lib/repositories/user.repository';
 import { normalisePhone } from '@/lib/utils/phone';
+import { logger } from '@/lib/utils/logger';
 
 const TELEGRAM_TTL_MS = 10 * 60 * 1000;
 
@@ -35,19 +36,24 @@ async function sendTelegramMessage(
     text: string,
     replyMarkup?: Record<string, unknown>
 ): Promise<void> {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            chat_id: chatId,
-            text,
-            ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-        }),
-    });
+    try {
+        const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chat_id: chatId,
+                text,
+                ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+            }),
+            signal: AbortSignal.timeout(8000),
+        });
 
-    if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        console.error('[Telegram sendMessage failed]', res.status, body);
+        if (!res.ok) {
+            const body = await res.text().catch(() => '');
+            logger.error('Telegram sendMessage failed', { status: res.status, body });
+        }
+    } catch (error) {
+        logger.error('Telegram sendMessage request error', error);
     }
 }
 

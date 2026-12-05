@@ -29,12 +29,20 @@ export class AppError extends Error {
     ) {
         super(message);
         this.name = 'AppError';
+        Object.setPrototypeOf(this, new.target.prototype);
+    }
+}
+
+export class BadRequestError extends AppError {
+    constructor(message = 'Bad request', details?: Array<{ field?: string; message: string }>) {
+        super(400, 'BAD_REQUEST', message, details);
+        this.name = 'BadRequestError';
     }
 }
 
 export class ValidationError extends AppError {
-    constructor(details: Array<{ field?: string; message: string }>) {
-        super(400, 'VALIDATION_ERROR', 'Validation failed', details);
+    constructor(details: Array<{ field?: string; message: string }>, message = 'Validation failed') {
+        super(400, 'VALIDATION_ERROR', message, details);
         this.name = 'ValidationError';
     }
 }
@@ -64,5 +72,19 @@ export class ConflictError extends AppError {
     constructor(message: string) {
         super(409, 'CONFLICT', message);
         this.name = 'ConflictError';
+    }
+}
+
+export class RateLimitError extends AppError {
+    constructor(message = 'Too many requests. Please try again later.') {
+        super(429, 'RATE_LIMITED', message);
+        this.name = 'RateLimitError';
+    }
+}
+
+export class ServiceUnavailableError extends AppError {
+    constructor(message = 'Service temporarily unavailable. Please try again.') {
+        super(503, 'SERVICE_UNAVAILABLE', message);
+        this.name = 'ServiceUnavailableError';
     }
 }

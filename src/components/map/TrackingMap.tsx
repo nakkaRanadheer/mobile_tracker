@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { MapProvider, MapViewProps } from './types';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 
 const LeafletMap = dynamic(() => import('./LeafletMap'), { ssr: false });
 const GoogleMap = dynamic(() => import('./GoogleMap'), { ssr: false });
@@ -60,15 +61,20 @@ export function TrackingMap(props: MapViewProps) {
                 )}
             </div>
 
-            {activeProvider === 'google' ? (
-                <GoogleMap
-                    {...props}
-                    apiKey={GOOGLE_MAPS_KEY}
-                    onAuthFailure={() => setGoogleFailed(true)}
-                />
-            ) : (
-                <LeafletMap {...props} />
-            )}
+            <ErrorBoundary
+                fallbackMessage="Map failed to render. Click Try again to reload."
+                onReset={() => setGoogleFailed(false)}
+            >
+                {activeProvider === 'google' ? (
+                    <GoogleMap
+                        {...props}
+                        apiKey={GOOGLE_MAPS_KEY}
+                        onAuthFailure={() => setGoogleFailed(true)}
+                    />
+                ) : (
+                    <LeafletMap {...props} />
+                )}
+            </ErrorBoundary>
         </div>
     );
 }

@@ -21,7 +21,7 @@ import { useDevices } from '@/hooks/useDevices';
 import { useOrigin } from '@/hooks/useOrigin';
 import { googleMapsPinUrl } from '@/lib/utils/geo';
 import { QrCodeBox } from '@/components/shared/QrCodeBox';
-import { copyTextSafely } from '@/lib/utils/errorMessage';
+import { copyTextSafely, getErrorMessage, parseJsonSafely } from '@/lib/utils/errorMessage';
 
 interface TrackResult {
     ownerName: string;
@@ -207,6 +207,7 @@ function ShareLinkHelper() {
     const { data: devices } = useDevices();
     const [selectedId, setSelectedId] = useState('');
     const [copied, setCopied] = useState(false);
+    const [copyError, setCopyError] = useState('');
     const [showQr, setShowQr] = useState(false);
     const origin = useOrigin();
 
@@ -217,9 +218,12 @@ function ShareLinkHelper() {
     const shareUrl = `${origin}/share?token=${encodeURIComponent(device.token)}`;
 
     const copy = async () => {
+        setCopyError('');
         if (await copyTextSafely(shareUrl)) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2500);
+        } else {
+            setCopyError('Clipboard access blocked. Please copy the link manually.');
         }
     };
 
@@ -265,6 +269,11 @@ function ShareLinkHelper() {
                     {copied ? '✓ Copied' : 'Copy'}
                 </button>
             </div>
+            {copyError && (
+                <p className="text-xs" style={{ color: 'var(--warning)' }}>
+                    ⚠ {copyError}
+                </p>
+            )}
             {showQr && (
                 <div className="pt-1">
                     <QrCodeBox value={shareUrl} size={156} caption={`Scan to share GPS for ${device.name}`} />
@@ -284,12 +293,17 @@ export default function PhoneTrackPage() {
 
     // Load approximate location (Google Geolocation API -> IP fallback) on mount
     useEffect(() => {
-        fetch('/api/location/geolocate')
-            .then((r) => r.json())
-            .then((d: { data?: IpLocation }) => {
-                if (d.data) setIpLocation(d.data);
+        const controller = new AbortController();
+        fetch('/api/location/geolocate', { signal: controller.signal })
+            .then(async (r) => {
+                if (!r.ok) return;
+                const d = await parseJsonSafely<{ success?: boolean; data?: IpLocation }>(r, {});
+                if (d.success && d.data) setIpLocation(d.data);
             })
-            .catch(() => { /* ignore */ });
+            .catch(() => {
+                /* approximate IP preview is optional */
+            });
+        return () => controller.abort();
     }, []);
 
     const { data: geocode } = useReverseGeocode(
@@ -309,16 +323,27 @@ export default function PhoneTrackPage() {
 
         try {
             const res = await fetch(`/api/track?phone=${encodeURIComponent(e164)}`, { credentials: 'include' });
-            const body = (await res.json()) as { success: boolean; data?: TrackResult; message?: string };
+            const body = await parseJsonSafely<{ success?: boolean; data?: TrackResult; message?: string }>(
+                res,
+                {}
+            );
+
+            if (res.status === 401 && typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+                return;
+            }
 
             if (!res.ok || !body.success) {
-                if (!silent) setError(body.message ?? `Error ${res.status}`);
+                if (!silent || res.status === 403 || res.status === 404) {
+                    setError(body.message ?? `Request failed (HTTP ${res.status})`);
+                    if (silent) setResult(null);
+                }
             } else if (body.data) {
                 setResult(body.data);
                 setError('');
             }
         } catch (err) {
-            if (!silent) setError(err instanceof Error ? err.message : 'Network error');
+            if (!silent) setError(getErrorMessage(err, 'Network error while looking up number'));
         } finally {
             if (!silent) setLoading(false);
         }

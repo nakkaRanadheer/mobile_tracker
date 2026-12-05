@@ -28,6 +28,7 @@ export default function AddDevicePage() {
     const [createdDevice, setCreatedDevice] = useState<IDevice | null>(null);
     const [copied, setCopied] = useState(false);
     const [copiedShare, setCopiedShare] = useState(false);
+    const [copyError, setCopyError] = useState('');
     const origin = useOrigin(APP_URL);
     const liveOrigin =
         origin && (!origin.includes('localhost') || APP_URL.includes('localhost'))
@@ -60,9 +61,13 @@ export default function AddDevicePage() {
         : null;
 
     const handleCopy = async () => {
-        if (createdDevice?.token && (await copyTextSafely(createdDevice.token))) {
+        if (!createdDevice?.token) return;
+        setCopyError('');
+        if (await copyTextSafely(createdDevice.token)) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
+        } else {
+            setCopyError('Clipboard access blocked. Please select and copy the text manually.');
         }
     };
 
@@ -86,9 +91,13 @@ export default function AddDevicePage() {
     };
 
     const handleCopyShare = async () => {
-        if (shareUrl && (await copyTextSafely(shareUrl))) {
+        if (!shareUrl) return;
+        setCopyError('');
+        if (await copyTextSafely(shareUrl)) {
             setCopiedShare(true);
             setTimeout(() => setCopiedShare(false), 2000);
+        } else {
+            setCopyError('Clipboard access blocked. Please select and copy the link manually.');
         }
     };
 
@@ -206,6 +215,11 @@ export default function AddDevicePage() {
                             </div>
                         </div>
 
+                        {copyError && (
+                            <p className="text-xs" style={{ color: 'var(--warning)' }}>
+                                ⚠ {copyError}
+                            </p>
+                        )}
                         <div className="flex gap-3">
                             <button
                                 onClick={() => router.push('/devices')}
@@ -229,11 +243,6 @@ export default function AddDevicePage() {
                                 Open Map
                             </button>
                         </div>
-                        {setConsent.error && (
-                            <p className="text-xs" style={{ color: 'var(--danger)' }}>
-                                ❌ {getErrorMessage(setConsent.error, 'Failed to update consent.')}
-                            </p>
-                        )}
                     </div>
                 </div>
             </>

@@ -17,6 +17,7 @@ import { connectDB } from '@/lib/db/mongoose';
 import { PhoneVerificationModel } from '@/lib/models/PhoneVerification';
 import { updateUser } from '@/lib/repositories/user.repository';
 import { normalisePhone, isValidIndianNumber, isValidE164 } from '@/lib/utils/phone';
+import { BadRequestError, ServiceUnavailableError } from '@/lib/types/api.types';
 
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
@@ -31,7 +32,7 @@ export async function sendOtp(
 
     const indian = isValidIndianNumber(phone);
     if (!indian && !isValidE164(phone)) {
-        throw new Error(
+        throw new BadRequestError(
             'Invalid phone number. For Indian numbers enter 10 digits (e.g. 9876543210). For international use E.164 format (e.g. +14155551234).'
         );
     }
@@ -58,7 +59,7 @@ export async function sendOtp(
         return { phone, devCode: code, isIndian: indian };
     }
 
-    throw new Error(
+    throw new ServiceUnavailableError(
         'SMS gateway not configured. Use "Verify Free via Telegram" or configure MSG91 / Fast2SMS / Twilio.'
     );
 }
@@ -76,12 +77,12 @@ export async function verifyOtp(
         createdAt: -1,
     });
 
-    if (!entry) throw new Error('No OTP found for this number. Please request a new code.');
+    if (!entry) throw new BadRequestError('No OTP found for this number. Please request a new code.');
     if (Date.now() > entry.expiresAt.getTime()) {
         await PhoneVerificationModel.deleteOne({ _id: entry._id });
-        throw new Error('OTP has expired (10 min limit). Please request a new code.');
+        throw new BadRequestError('OTP has expired (10 min limit). Please request a new code.');
     }
-    if (entry.code !== code.trim()) throw new Error('Incorrect OTP. Please try again.');
+    if (entry.code !== code.trim()) throw new BadRequestError('Incorrect OTP. Please try again.');
 
     await PhoneVerificationModel.deleteOne({ _id: entry._id });
     await updateUser(userId, { phone, phoneVerified: true });
