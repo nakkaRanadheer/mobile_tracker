@@ -11,6 +11,7 @@ const appHostname = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   allowedDevOrigins: [
     '*.trycloudflare.com',
     '*.ngrok-free.app',
