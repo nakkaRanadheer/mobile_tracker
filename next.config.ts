@@ -11,6 +11,7 @@ const appHostname = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   allowedDevOrigins: [
     '*.trycloudflare.com',
     '*.ngrok-free.app',
@@ -21,6 +22,9 @@ const nextConfig: NextConfig = {
   ],
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    agentUpgrade: 'security',
+  },
   turbopack: {
     rules: {
       '*.css': {
