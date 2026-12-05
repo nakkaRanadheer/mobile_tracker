@@ -5,8 +5,8 @@ services:
     ports:
       - '3000:3000'
     environment:
-      - MONGODB_URI=mongodb://mongo:27017/mobile_tracker
-      - JWT_SECRET=change-this-secret-in-production
+      - MONGODB_URI=mongodb+srv://ranadheernakka1947_db_user:DZ3yqXz5J70AI1Mq@cluster0.wuqe3rc.mongodb.net/mobile_tracker
+      - JWT_SECRET=mobile_tracker8XuUC67w_w3GZeVf8iSGrkk-wHsQfQRxO-9B-j2agKw
       - NODE_ENV=production
     depends_on:
       - mongo
