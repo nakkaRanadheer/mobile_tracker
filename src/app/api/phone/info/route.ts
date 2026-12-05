@@ -7,12 +7,17 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { lookupIndianNumber } from '@/lib/utils/indianTelecom';
+import { errorResponse, handleApiError, successResponse } from '@/lib/utils/response';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-    const number = req.nextUrl.searchParams.get('number')?.trim() ?? '';
-    if (!number) {
-        return NextResponse.json({ success: false, message: 'number query param required' }, { status: 400 });
+    try {
+        const number = req.nextUrl.searchParams.get('number')?.trim() ?? '';
+        if (!number) {
+            return errorResponse('number query param required', 'VALIDATION_ERROR', 400);
+        }
+        const info = lookupIndianNumber(number);
+        return successResponse(info, 'Phone info retrieved');
+    } catch (err) {
+        return handleApiError(err);
     }
-    const info = lookupIndianNumber(number);
-    return NextResponse.json({ success: true, data: info });
 }

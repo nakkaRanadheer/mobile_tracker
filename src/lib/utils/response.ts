@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { unstable_rethrow } from 'next/navigation';
 import { AppError } from '@/lib/types/api.types';
 import { ZodError, ZodIssue } from 'zod';
 import { logger } from './logger';
@@ -27,12 +28,24 @@ export function errorResponse(
     );
 }
 
-function isMongoError(error: unknown): error is { code?: number; name?: string; message?: string } {
+interface MongoLikeError {
+    code?: number;
+    name?: string;
+    message?: string;
+    errors?: Record<string, { message?: string }>;
+}
+
+function isMongoError(error: unknown): error is MongoLikeError {
     return typeof error === 'object' && error !== null;
 }
 
 export function handleApiError(error: unknown) {
+    unstable_rethrow(error);
+
     if (error instanceof AppError) {
+        if (error.statusCode >= 500) {
+            logger.error(`API ${error.statusCode} [${error.code}]: ${error.message}`, error);
+        }
         return errorResponse(error.message, error.code, error.statusCode, error.details);
     }
 
@@ -55,9 +68,17 @@ export function handleApiError(error: unknown) {
         if (error.name === 'CastError') {
             return errorResponse('Invalid identifier format', 'INVALID_ID', 400);
         }
+        if (error.name === 'ValidationError' && error.errors) {
+            const details = Object.entries(error.errors).map(([field, val]) => ({
+                field,
+                message: val?.message ?? 'Invalid value',
+            }));
+            return errorResponse('Validation failed', 'VALIDATION_ERROR', 400, details);
+        }
         if (
             error.name === 'MongoServerSelectionError' ||
             error.name === 'MongoNetworkError' ||
+            error.name === 'MongoNetworkTimeoutError' ||
             error.name === 'MongooseServerSelectionError'
         ) {
             logger.error('Database connection error', error);
@@ -67,13 +88,13 @@ export function handleApiError(error: unknown) {
                 503
             );
         }
-        if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+        if (
+            error.name === 'JsonWebTokenError' ||
+            error.name === 'TokenExpiredError' ||
+            error.name === 'NotBeforeError'
+        ) {
             return errorResponse('Invalid or expired session', 'UNAUTHORIZED', 401);
         }
-    }
-
-    if (error instanceof Error) {
-        return errorResponse(error.message, 'BAD_REQUEST', 400);
     }
 
     logger.error('Unhandled API error', error);

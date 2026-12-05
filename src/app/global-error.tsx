@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { getErrorMessage } from '@/lib/utils/errorMessage';
 
 export default function GlobalError({
     error,
@@ -12,7 +13,7 @@ export default function GlobalError({
         console.error('[Global Error]', error);
     }, [error]);
 
-    const message = error instanceof Error ? error.message : 'A critical error occurred.';
+    const message = getErrorMessage(error, 'A critical error occurred.');
 
     return (
         <html lang="en">

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils/cn';
 import { useLogout } from '@/hooks/useAuth';
+import { getErrorMessage } from '@/lib/utils/errorMessage';
 
 const navigationItems = [
     { href: '/dashboard', label: 'Dashboard', icon: '⊞' },
@@ -79,6 +80,11 @@ export function Sidebar() {
                 </nav>
 
                 {/* Logout */}
+                {logout.error && (
+                    <p className="text-xs px-3 mb-2" style={{ color: 'var(--danger)' }}>
+                        {getErrorMessage(logout.error, 'Sign out failed.')}
+                    </p>
+                )}
                 <button
                     onClick={() => logout.mutate()}
                     disabled={logout.isPending}

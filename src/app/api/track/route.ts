@@ -11,18 +11,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/middleware/auth.middleware';
 import { trackByPhone } from '@/lib/services/phoneTrack.service';
-import { handleApiError, successResponse } from '@/lib/utils/response';
+import { errorResponse, handleApiError, successResponse } from '@/lib/utils/response';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
     try {
-        await requireAuth(req);
+        requireAuth(req);
 
         const phone = req.nextUrl.searchParams.get('phone')?.trim();
         if (!phone) {
-            return NextResponse.json(
-                { success: false, message: 'phone query parameter is required' },
-                { status: 400 }
-            );
+            return errorResponse('phone query parameter is required', 'VALIDATION_ERROR', 400);
         }
 
         const result = await trackByPhone(phone);

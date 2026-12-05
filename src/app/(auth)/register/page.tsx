@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema, RegisterInput } from '@/lib/validations/auth.schema';
 import { useRegister } from '@/hooks/useAuth';
 import Link from 'next/link';
-import { AxiosError } from 'axios';
+import { getErrorMessage } from '@/lib/utils/errorMessage';
 
 export default function RegisterPage() {
     const reg = useRegister();
@@ -16,10 +16,9 @@ export default function RegisterPage() {
 
     const onSubmit = (data: RegisterInput) => reg.mutate(data);
 
-    const serverError =
-        reg.error instanceof AxiosError
-            ? (reg.error.response?.data as { message?: string })?.message
-            : null;
+    const serverError = reg.error
+        ? getErrorMessage(reg.error, 'Registration failed. Please try again.')
+        : null;
 
     return (
         <div

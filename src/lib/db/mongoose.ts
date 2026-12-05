@@ -1,10 +1,6 @@
 import mongoose from 'mongoose';
-
-const MONGODB_URI = process.env.MONGODB_URI!;
-
-if (!MONGODB_URI) {
-  throw new Error('Please define the MONGODB_URI environment variable in .env.local');
-}
+import { ServiceUnavailableError } from '@/lib/types/api.types';
+import { logger } from '@/lib/utils/logger';
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -22,14 +18,30 @@ if (!global.__mongoose) {
 }
 
 export async function connectDB(): Promise<typeof mongoose> {
-  if (cached.conn) return cached.conn;
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri) {
+    logger.error('MONGODB_URI environment variable is missing');
+    throw new ServiceUnavailableError('Database configuration is missing');
+  }
+
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
+  }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI, {
+    cached.promise = mongoose.connect(uri, {
       bufferCommands: false,
+      serverSelectionTimeoutMS: 8000,
     });
   }
 
-  cached.conn = await cached.promise;
-  return cached.conn;
+  try {
+    cached.conn = await cached.promise;
+    return cached.conn;
+  } catch (error) {
+    cached.promise = null;
+    cached.conn = null;
+    logger.error('MongoDB connection failed', error);
+    throw error;
+  }
 }

@@ -7,6 +7,10 @@
  * Falls back to ip-api.com if no Google key is configured or if Google Geolocation fails.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { errorResponse, handleApiError, successResponse } from '@/lib/utils/response';
+import { logger } from '@/lib/utils/logger';
+
+const EXTERNAL_TIMEOUT_MS = 8000;
 
 export interface GeolocateResult {
     lat: number;
@@ -37,6 +41,7 @@ async function geolocateWithGoogle(
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ considerIp: true, ...body }),
+            signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
         }
     );
 
@@ -46,14 +51,23 @@ async function geolocateWithGoogle(
     }
 
     const data = (await res.json()) as {
-        location: { lat: number; lng: number };
-        accuracy: number;
+        location?: { lat?: number; lng?: number };
+        accuracy?: number;
     };
+
+    if (
+        typeof data.location?.lat !== 'number' ||
+        typeof data.location?.lng !== 'number' ||
+        !Number.isFinite(data.location.lat) ||
+        !Number.isFinite(data.location.lng)
+    ) {
+        throw new Error('Google Geolocation returned invalid coordinates');
+    }
 
     return {
         lat: data.location.lat,
         lng: data.location.lng,
-        accuracy: data.accuracy,
+        accuracy: typeof data.accuracy === 'number' && Number.isFinite(data.accuracy) ? data.accuracy : 1000,
         provider: 'google-geolocation',
     };
 }
@@ -65,21 +79,27 @@ async function geolocateWithIp(req: NextRequest): Promise<GeolocateResult> {
         '8.8.8.8';
 
     const res = await fetch(
-        `http://ip-api.com/json/${ip}?fields=status,message,country,regionName,city,lat,lon,isp`,
-        { next: { revalidate: 60 } }
+        `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,message,country,regionName,city,lat,lon,isp`,
+        {
+            next: { revalidate: 60 },
+            signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+        }
     );
+    if (!res.ok) {
+        throw new Error(`IP geolocation HTTP ${res.status}`);
+    }
     const data = (await res.json()) as {
         status: string;
         message?: string;
         country?: string;
         regionName?: string;
         city?: string;
-        lat: number;
-        lon: number;
+        lat?: number;
+        lon?: number;
         isp?: string;
     };
 
-    if (data.status !== 'success') {
+    if (data.status !== 'success' || typeof data.lat !== 'number' || typeof data.lon !== 'number') {
         throw new Error(data.message ?? 'IP geolocation failed');
     }
 
@@ -96,26 +116,27 @@ async function geolocateWithIp(req: NextRequest): Promise<GeolocateResult> {
 }
 
 async function handleGeolocate(req: NextRequest, body: Record<string, unknown>) {
-    const googleKey = getGoogleServerKey();
-
-    if (googleKey) {
-        try {
-            const result = await geolocateWithGoogle(body, googleKey);
-            return NextResponse.json({ success: true, data: result });
-        } catch (err) {
-            console.warn('[Geolocate][Google fallback to IP]', err);
-        }
-    }
-
     try {
-        const fallback = await geolocateWithIp(req);
-        return NextResponse.json({ success: true, data: fallback });
+        const googleKey = getGoogleServerKey();
+
+        if (googleKey) {
+            try {
+                const result = await geolocateWithGoogle(body, googleKey);
+                return successResponse(result, 'Location estimated');
+            } catch (err) {
+                logger.warn('Geolocate Google fallback to IP', err);
+            }
+        }
+
+        try {
+            const fallback = await geolocateWithIp(req);
+            return successResponse(fallback, 'Location estimated via IP');
+        } catch (err) {
+            logger.error('Geolocate service failed', err);
+            return errorResponse('Geolocation service unavailable', 'SERVICE_UNAVAILABLE', 503);
+        }
     } catch (err) {
-        console.error('[Geolocate]', err);
-        return NextResponse.json(
-            { success: false, message: 'Geolocation service unavailable' },
-            { status: 503 }
-        );
+        return handleApiError(err);
     }
 }
 

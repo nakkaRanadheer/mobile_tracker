@@ -22,7 +22,11 @@ export default function ProfilePage() {
     const [saved, setSaved] = useState(false);
 
     // Name form
-    const { register, handleSubmit } = useForm<ProfileFormValues>({
+    const {
+        register,
+        handleSubmit,
+        formState: { errors: nameErrors },
+    } = useForm<ProfileFormValues>({
         values: { name: user?.name ?? '' },
     });
 
@@ -65,17 +69,18 @@ export default function ProfilePage() {
             setTgBotUrl(data.botUrl);
             setTgStatus('waiting');
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } }; message?: string };
-            setTgError(err?.response?.data?.message ?? err?.message ?? 'Could not start Telegram verification');
+            setTgError(getErrorMessage(e, 'Could not start Telegram verification'));
             setTgStatus('idle');
         }
     };
 
     useEffect(() => {
         if (tgStatus !== 'waiting' || !tgToken) return;
+        let consecutiveErrors = 0;
         const id = setInterval(async () => {
             try {
                 const res = await phoneApi.telegramStatus(tgToken);
+                consecutiveErrors = 0;
                 const status = res.data.data;
                 if (status.status === 'verified') {
                     setTgStatus('verified');
@@ -87,7 +92,14 @@ export default function ProfilePage() {
                     setTgStatus('idle');
                     clearInterval(id);
                 }
-            } catch { /* ignore transient poll errors */ }
+            } catch (e: unknown) {
+                consecutiveErrors += 1;
+                if (consecutiveErrors >= 5) {
+                    setTgError(getErrorMessage(e, 'Lost connection while checking Telegram status. Please try again.'));
+                    setTgStatus('idle');
+                    clearInterval(id);
+                }
+            }
         }, 2500);
         return () => clearInterval(id);
     }, [tgStatus, tgToken, qc]);
@@ -104,8 +116,7 @@ export default function ProfilePage() {
             }
             setOtpStep('awaiting_code');
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } }; message?: string };
-            setOtpError(err?.response?.data?.message ?? err?.message ?? 'Failed to send OTP');
+            setOtpError(getErrorMessage(e, 'Failed to send OTP'));
             setOtpStep('idle');
         }
     };
@@ -119,8 +130,7 @@ export default function ProfilePage() {
             await qc.invalidateQueries({ queryKey: ['me'] });
             setOtpStep('done');
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } }; message?: string };
-            setOtpError(err?.response?.data?.message ?? err?.message ?? 'Verification failed');
+            setOtpError(getErrorMessage(e, 'Verification failed'));
             setOtpStep('awaiting_code');
         }
     };
@@ -182,7 +192,11 @@ export default function ProfilePage() {
                             </label>
                             <input
                                 type="text"
-                                {...register('name')}
+                                {...register('name', {
+                                    required: 'Name is required',
+                                    minLength: { value: 2, message: 'Name must be at least 2 characters' },
+                                    maxLength: { value: 80, message: 'Name must be under 80 characters' },
+                                })}
                                 className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
                                 style={{
                                     background: 'var(--surface-2)',
@@ -192,6 +206,11 @@ export default function ProfilePage() {
                                 onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--accent)')}
                                 onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border)')}
                             />
+                            {nameErrors.name && (
+                                <p className="text-xs" style={{ color: 'var(--danger)' }}>
+                                    {nameErrors.name.message}
+                                </p>
+                            )}
                         </div>
                         <div className="flex items-center gap-3">
                             <button

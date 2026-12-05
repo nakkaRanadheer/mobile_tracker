@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db/mongoose';
+import { logger } from '@/lib/utils/logger';
 
 export async function GET() {
     try {
@@ -10,7 +11,8 @@ export async function GET() {
             db: 'connected',
             timestamp: new Date().toISOString(),
         });
-    } catch {
+    } catch (error) {
+        logger.error('Health check database connection failed', error);
         return NextResponse.json(
             { success: false, status: 'error', db: 'disconnected', timestamp: new Date().toISOString() },
             { status: 503 }

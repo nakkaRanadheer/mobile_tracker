@@ -16,8 +16,9 @@
 import { findUserByPhone } from '@/lib/repositories/user.repository';
 import { findActiveConsentedDeviceByUserId } from '@/lib/repositories/device.repository';
 import { getLatestLocationForDevice, getLocationHistory } from '@/lib/repositories/location.repository';
-import { ForbiddenError, NotFoundError } from '@/lib/types/api.types';
+import { BadRequestError, ForbiddenError, NotFoundError } from '@/lib/types/api.types';
 import { ILocationEvent } from '@/lib/types/device.types';
+import { isValidE164, isValidIndianNumber, normalisePhone } from '@/lib/utils/phone';
 
 export interface PhoneTrackResult {
     ownerName: string;
@@ -57,8 +58,13 @@ function mapEvent(rawEvent: {
 }
 
 export async function trackByPhone(phone: string): Promise<PhoneTrackResult> {
+    const normalised = normalisePhone(phone);
+    if (!isValidIndianNumber(normalised) && !isValidE164(normalised)) {
+        throw new BadRequestError('Invalid phone number format');
+    }
+
     // 1. Resolve phone → user
-    const owner = await findUserByPhone(phone);
+    const owner = await findUserByPhone(normalised);
     if (!owner) {
         throw new NotFoundError('Verified account for this phone number');
     }

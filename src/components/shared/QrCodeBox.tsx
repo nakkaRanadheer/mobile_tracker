@@ -10,6 +10,7 @@ interface QrCodeBoxProps {
 
 export function QrCodeBox({ value, size = 168, caption }: QrCodeBoxProps) {
     const [dataUrl, setDataUrl] = useState<string>('');
+    const [qrError, setQrError] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -21,16 +22,30 @@ export function QrCodeBox({ value, size = 168, caption }: QrCodeBoxProps) {
             color: { dark: '#0f0f1a', light: '#ffffff' },
         })
             .then((url) => {
-                if (!cancelled) setDataUrl(url);
+                if (!cancelled) {
+                    setDataUrl(url);
+                    setQrError(false);
+                }
             })
             .catch(() => {
-                if (!cancelled) setDataUrl('');
+                if (!cancelled) {
+                    setDataUrl('');
+                    setQrError(true);
+                }
             });
 
         return () => {
             cancelled = true;
         };
     }, [value, size]);
+
+    if (qrError) {
+        return (
+            <p className="text-xs text-center" style={{ color: 'var(--muted)' }}>
+                QR preview unavailable — use Copy link instead.
+            </p>
+        );
+    }
 
     if (!dataUrl) return null;
 

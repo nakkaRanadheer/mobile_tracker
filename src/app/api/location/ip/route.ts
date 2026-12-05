@@ -7,6 +7,10 @@
  * Response includes city, region, country, lat, lng, ISP, timezone.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { errorResponse, successResponse } from '@/lib/utils/response';
+import { logger } from '@/lib/utils/logger';
+
+const EXTERNAL_TIMEOUT_MS = 8000;
 
 export interface IpLocationResult {
     ip: string;
@@ -31,22 +35,33 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     try {
         // ip-api.com: free, no key, 45 req/min
         const res = await fetch(
-            `http://ip-api.com/json/${ip}?fields=status,message,country,countryCode,region,regionName,city,lat,lon,isp,org,timezone,query`,
-            { next: { revalidate: 60 } } // cache 60s
+            `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,message,country,countryCode,region,regionName,city,lat,lon,isp,org,timezone,query`,
+            {
+                next: { revalidate: 60 }, // cache 60s
+                signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+            }
         );
         if (!res.ok) {
-            return NextResponse.json({ success: false, message: `IP lookup HTTP ${res.status}` }, { status: 503 });
+            return errorResponse(`IP lookup HTTP ${res.status}`, 'SERVICE_UNAVAILABLE', 503);
         }
-        const data = await res.json() as {
-            status: string; message?: string;
-            country: string; countryCode: string;
-            region: string; regionName: string;
-            city: string; lat: number; lon: number;
-            isp: string; org: string; timezone: string; query: string;
+        const data = (await res.json()) as {
+            status: string;
+            message?: string;
+            country: string;
+            countryCode: string;
+            region: string;
+            regionName: string;
+            city: string;
+            lat: number;
+            lon: number;
+            isp: string;
+            org: string;
+            timezone: string;
+            query: string;
         };
 
-        if (data.status !== 'success') {
-            return NextResponse.json({ success: false, message: data.message ?? 'IP lookup failed' }, { status: 503 });
+        if (data.status !== 'success' || typeof data.lat !== 'number' || typeof data.lon !== 'number') {
+            return errorResponse(data.message ?? 'IP lookup failed', 'SERVICE_UNAVAILABLE', 503);
         }
 
         const result: IpLocationResult = {
@@ -62,9 +77,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
             org: data.org,
         };
 
-        return NextResponse.json({ success: true, data: result });
+        return successResponse(result, 'IP location retrieved');
     } catch (err) {
-        console.error('[IP location]', err);
-        return NextResponse.json({ success: false, message: 'IP geolocation service unavailable' }, { status: 503 });
+        logger.error('IP location lookup failed', err);
+        return errorResponse('IP geolocation service unavailable', 'SERVICE_UNAVAILABLE', 503);
     }
 }

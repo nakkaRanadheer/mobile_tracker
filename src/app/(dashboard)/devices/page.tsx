@@ -4,6 +4,7 @@ import { useDevices } from '@/hooks/useDevices';
 import { DeviceCard } from '@/components/devices/DeviceCard';
 import { DeviceCardSkeleton } from '@/components/shared/LoadingSkeleton';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { getErrorMessage } from '@/lib/utils/errorMessage';
 import Link from 'next/link';
 
 export default function DevicesPage() {
@@ -35,8 +36,8 @@ export default function DevicesPage() {
                         className="px-4 py-3 rounded-xl text-sm mb-4 flex items-center justify-between"
                         style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}
                     >
-                        Failed to load devices.
-                        <button onClick={() => refetch()} className="underline text-xs">
+                        <span>{getErrorMessage(error, 'Failed to load devices.')}</span>
+                        <button onClick={() => refetch()} className="underline text-xs shrink-0 ml-3">
                             Retry
                         </button>
                     </div>
