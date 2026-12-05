@@ -1,0 +1,19 @@
+{
+  "name": "MobileTracker — Free Live GPS Tracker",
+  "short_name": "MobileTracker",
+  "description": "Privacy-first, consent-based mobile number and device GPS tracker.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f0f1a",
+  "theme_color": "#6366f1",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
