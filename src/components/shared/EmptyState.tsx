@@ -9,15 +9,21 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
     return (
-        <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-                style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+        <div className="app-card flex flex-col items-center justify-center py-16 px-6 text-center animate-fade-in">
+            <div
+                className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border"
+                style={{
+                    background: 'linear-gradient(135deg, var(--blue-50), var(--orange-50))',
+                    borderColor: 'var(--blue-100)',
+                    color: 'var(--blue-600)',
+                }}
+            >
                 {icon}
             </div>
-            <h3 className="text-lg font-semibold mb-1" style={{ color: 'var(--foreground)' }}>
+            <h3 className="text-lg font-bold mb-1 text-slate-900">
                 {title}
             </h3>
-            <p className="text-sm max-w-xs mb-6" style={{ color: 'var(--muted)' }}>
+            <p className="text-sm max-w-sm mb-6 text-slate-500">
                 {description}
             </p>
             {action}

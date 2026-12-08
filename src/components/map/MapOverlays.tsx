@@ -1,4 +1,5 @@
 'use client';
+import { Crosshair, ExternalLink, Navigation } from 'lucide-react';
 import { googleMapsDirectionsUrl, googleMapsPinUrl } from '@/lib/utils/geo';
 
 interface MapOverlaysProps {
@@ -24,28 +25,18 @@ export function MapOverlays({
         <>
             {/* Bottom-left coordinate & accuracy pill */}
             {hasCoords && (
-                <div
-                    className="absolute bottom-3 left-3 z-[400] flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs shadow-lg backdrop-blur-md"
-                    style={{
-                        background: 'rgba(15, 15, 26, 0.85)',
-                        border: '1px solid var(--border-strong)',
-                        color: 'var(--foreground)',
-                    }}
-                >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span className="font-mono">
+                <div className="absolute bottom-3 left-3 z-[400] flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs shadow-lg backdrop-blur-md bg-white/95 border border-slate-200 text-slate-800">
+                    <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse shrink-0" />
+                    <span className="font-mono font-medium">
                         {lat.toFixed(5)}, {lng.toFixed(5)}
                     </span>
                     {accuracy != null && (
-                        <span style={{ color: 'var(--muted)' }}>
+                        <span className="text-slate-500">
                             · ±{accuracy >= 1000 ? `${(accuracy / 1000).toFixed(1)} km` : `${Math.round(accuracy)} m`}
                         </span>
                     )}
                     {accuracyLabel && (
-                        <span
-                            className="px-1.5 py-0.5 rounded text-[10px] font-medium"
-                            style={{ background: 'rgba(99,102,241,0.2)', color: 'var(--brand-400)' }}
-                        >
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
                             {accuracyLabel}
                         </span>
                     )}
@@ -58,15 +49,11 @@ export function MapOverlays({
                     <button
                         type="button"
                         onClick={onRecenter}
-                        className="px-3 py-1.5 rounded-xl text-xs font-medium shadow-lg backdrop-blur-md transition-opacity hover:opacity-90"
-                        style={{
-                            background: 'rgba(15, 15, 26, 0.85)',
-                            border: '1px solid var(--border-strong)',
-                            color: 'var(--foreground)',
-                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-lg backdrop-blur-md bg-white/95 border border-slate-200 text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer"
                         title="Recenter map"
                     >
-                        🎯 Recenter
+                        <Crosshair className="w-3.5 h-3.5 text-blue-600" />
+                        Recenter
                     </button>
                 )}
 
@@ -76,26 +63,19 @@ export function MapOverlays({
                             href={googleMapsPinUrl(lat, lng)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-xl text-xs font-medium shadow-lg backdrop-blur-md transition-opacity hover:opacity-90"
-                            style={{
-                                background: 'rgba(15, 15, 26, 0.85)',
-                                border: '1px solid var(--border-strong)',
-                                color: 'var(--foreground)',
-                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-lg backdrop-blur-md bg-white/95 border border-slate-200 text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                         >
-                            🗺 Google Maps
+                            <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
+                            Google Maps
                         </a>
                         <a
                             href={googleMapsDirectionsUrl(lat, lng)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-xl text-xs font-medium shadow-lg backdrop-blur-md transition-opacity hover:opacity-90"
-                            style={{
-                                background: 'rgba(99, 102, 241, 0.9)',
-                                color: 'white',
-                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-lg btn-primary"
                         >
-                            🧭 Directions
+                            <Navigation className="w-3.5 h-3.5" />
+                            Directions
                         </a>
                     </>
                 )}

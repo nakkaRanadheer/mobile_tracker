@@ -15,21 +15,6 @@ import type {
 import { MapViewProps } from './types';
 import { MapOverlays } from './MapOverlays';
 
-const DARK_MAP_STYLE: Array<Record<string, unknown>> = [
-    { elementType: 'geometry', stylers: [{ color: '#141423' }] },
-    { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-    { elementType: 'labels.text.fill', stylers: [{ color: '#8f93b8' }] },
-    { elementType: 'labels.text.stroke', stylers: [{ color: '#141423' }] },
-    { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#2d2d4a' }] },
-    { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#1b1b30' }] },
-    { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#17232c' }] },
-    { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#24243e' }] },
-    { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1a1a2e' }] },
-    { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#33335a' }] },
-    { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#1d1d35' }] },
-    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0b1020' }] },
-];
-
 type GoogleMapType = 'roadmap' | 'satellite' | 'hybrid' | 'terrain';
 
 interface GoogleMapProps extends MapViewProps {
@@ -99,7 +84,6 @@ export default function GoogleMap({
                         center,
                         zoom: location ? (location.accuracy && location.accuracy > 10000 ? 7 : 15) : 5,
                         mapTypeId: mapType,
-                        styles: mapType === 'roadmap' ? DARK_MAP_STYLE : undefined,
                         disableDefaultUI: true,
                         zoomControl: true,
                         fullscreenControl: true,
@@ -173,13 +157,13 @@ export default function GoogleMap({
             const speedText = evt.speed != null ? `${(evt.speed * 3.6).toFixed(1)} km/h` : null;
 
             infoWindow.setContent(`
-                <div style="color:#111827;font-family:system-ui,sans-serif;min-width:190px;max-width:260px;padding:2px 4px;">
+                <div style="color:#0f172a;font-family:system-ui,sans-serif;min-width:190px;max-width:260px;padding:2px 4px;">
                     <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${escapeHtml(title)}</div>
-                    ${addr ? `<div style="font-size:12px;color:#374151;margin-bottom:4px;">📍 ${escapeHtml(addr)}</div>` : ''}
-                    <div style="font-size:11px;font-family:monospace;color:#4b5563;">${evt.latitude.toFixed(6)}, ${evt.longitude.toFixed(6)}</div>
-                    ${acc ? `<div style="font-size:11px;color:#4b5563;margin-top:2px;">Accuracy: ${acc}</div>` : ''}
-                    ${speedText ? `<div style="font-size:11px;color:#4b5563;">Speed: ${speedText}</div>` : ''}
-                    <div style="font-size:11px;color:#6b7280;margin-top:4px;">${escapeHtml(relTime)}</div>
+                    ${addr ? `<div style="font-size:12px;color:#334155;margin-bottom:4px;">${escapeHtml(addr)}</div>` : ''}
+                    <div style="font-size:11px;font-family:monospace;color:#475569;">${evt.latitude.toFixed(6)}, ${evt.longitude.toFixed(6)}</div>
+                    ${acc ? `<div style="font-size:11px;color:#475569;margin-top:2px;">Accuracy: ${acc}</div>` : ''}
+                    ${speedText ? `<div style="font-size:11px;color:#475569;">Speed: ${speedText}</div>` : ''}
+                    <div style="font-size:11px;color:#64748b;margin-top:4px;">${escapeHtml(relTime)}</div>
                 </div>
             `);
             infoWindow.open({ map, anchor: marker });
@@ -194,15 +178,15 @@ export default function GoogleMap({
                 map,
                 path,
                 geodesic: true,
-                strokeColor: '#818cf8',
+                strokeColor: '#2563eb',
                 strokeOpacity: 0.85,
-                strokeWeight: 3,
+                strokeWeight: 3.5,
                 icons: [
                     {
                         icon: {
                             path: gmaps.SymbolPath.FORWARD_CLOSED_ARROW,
                             scale: 2.5,
-                            strokeColor: '#c7d2fe',
+                            strokeColor: '#f97316',
                         },
                         offset: '24px',
                         repeat: '90px',
@@ -212,7 +196,7 @@ export default function GoogleMap({
 
             // Start & waypoint markers (excluding latest which gets primary marker)
             history.forEach((evt, idx) => {
-                if (idx === 0) return; // newest is drawn as primary live marker below
+                if (idx === 0) return;
                 const isOldest = idx === history.length - 1;
                 const isSelected = selectedIndex === idx;
 
@@ -224,7 +208,7 @@ export default function GoogleMap({
                     icon: {
                         path: gmaps.SymbolPath.CIRCLE,
                         scale: isSelected ? 8 : isOldest ? 7 : 4.5,
-                        fillColor: isSelected ? '#f59e0b' : isOldest ? '#22d3a0' : '#6366f1',
+                        fillColor: isSelected ? '#f97316' : isOldest ? '#059669' : '#2563eb',
                         fillOpacity: 0.95,
                         strokeColor: '#ffffff',
                         strokeWeight: isSelected ? 2.5 : 1.5,
@@ -253,10 +237,10 @@ export default function GoogleMap({
                     map,
                     center: pos,
                     radius: location.accuracy,
-                    strokeColor: '#6366f1',
+                    strokeColor: '#2563eb',
                     strokeOpacity: 0.45,
                     strokeWeight: 1.5,
-                    fillColor: '#6366f1',
+                    fillColor: '#3b82f6',
                     fillOpacity: 0.12,
                     clickable: false,
                 });
@@ -270,7 +254,7 @@ export default function GoogleMap({
                 icon: {
                     path: gmaps.SymbolPath.CIRCLE,
                     scale: 9,
-                    fillColor: '#6366f1',
+                    fillColor: '#f97316',
                     fillOpacity: 1,
                     strokeColor: '#ffffff',
                     strokeWeight: 3,
@@ -285,7 +269,7 @@ export default function GoogleMap({
             overlaysRef.current.markers.push(mainMarker);
         }
 
-        // Update camera only when target point/history changes (not on identical polling refreshes)
+        // Update camera only when target point/history changes
         const cameraKey =
             selectedIndex != null && history[selectedIndex]
                 ? `sel:${selectedIndex}:${history[selectedIndex].latitude}:${history[selectedIndex].longitude}`
@@ -307,14 +291,13 @@ export default function GoogleMap({
         }
     }, [ready, location, history, deviceName, address, selectedIndex, onSelectPoint, clearOverlays, recenter]);
 
-    // Cleanup on unmount
     useEffect(() => () => clearOverlays(), [clearOverlays]);
 
     if (loadError) {
         return (
             <div
-                className="w-full h-full flex items-center justify-center rounded-xl p-6 text-center text-sm"
-                style={{ minHeight, background: 'var(--surface)', color: 'var(--muted)' }}
+                className="w-full h-full flex items-center justify-center rounded-xl p-6 text-center text-sm bg-slate-50 text-slate-500"
+                style={{ minHeight }}
             >
                 {loadError}
             </div>
@@ -326,10 +309,7 @@ export default function GoogleMap({
             <div ref={containerRef} className="w-full h-full" style={{ minHeight }} />
 
             {/* Map Type Selector (top-right) */}
-            <div
-                className="absolute top-3 right-3 z-[400] flex items-center gap-1 p-1 rounded-xl shadow-lg backdrop-blur-md"
-                style={{ background: 'rgba(15, 15, 26, 0.85)', border: '1px solid var(--border-strong)' }}
-            >
+            <div className="absolute top-3 right-3 z-[400] flex items-center gap-1 p-1 rounded-xl shadow-lg backdrop-blur-md bg-white/95 border border-slate-200">
                 {(
                     [
                         ['roadmap', 'Road'],
@@ -342,10 +322,10 @@ export default function GoogleMap({
                         key={type}
                         type="button"
                         onClick={() => setMapType(type)}
-                        className="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
                         style={
                             mapType === type
-                                ? { background: 'var(--brand-500)', color: 'white' }
+                                ? { background: 'var(--blue-600)', color: 'white' }
                                 : { color: 'var(--muted)' }
                         }
                     >
