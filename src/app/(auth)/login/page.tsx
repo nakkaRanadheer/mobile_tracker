@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginInput } from '@/lib/validations/auth.schema';
 import { useLogin } from '@/hooks/useAuth';
 import Link from 'next/link';
+import { Lock, Mail, ShieldCheck } from 'lucide-react';
 import { getErrorMessage } from '@/lib/utils/errorMessage';
+import { BrandMark } from '@/components/shared/BrandMark';
 
 export default function LoginPage() {
     const login = useLogin();
@@ -22,31 +24,40 @@ export default function LoginPage() {
 
     return (
         <div
-            className="min-h-screen flex items-center justify-center px-4"
-            style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.15) 0%, var(--background) 70%)' }}
+            className="min-h-screen flex items-center justify-center px-4 py-10"
+            style={{
+                background:
+                    'radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.12) 0%, transparent 45%), radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.12) 0%, transparent 45%), var(--background)',
+            }}
         >
             <div className="w-full max-w-md animate-fade-in">
                 {/* Logo */}
-                <div className="text-center mb-8">
-                    <div
-                        className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4"
-                        style={{ background: 'linear-gradient(135deg, var(--brand-500), var(--brand-700))' }}
-                    >
-                        📡
+                <div className="text-center mb-7">
+                    <div className="flex justify-center mb-4">
+                        <BrandMark size="lg" showLabel={false} />
                     </div>
-                    <h1 className="text-2xl font-bold" style={{ color: 'var(--foreground)' }}>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                         Welcome back
                     </h1>
-                    <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
-                        Sign in to your MobileTracker account
+                    <p className="text-sm mt-1 text-slate-500">
+                        Sign in to your{' '}
+                        <span className="font-semibold text-blue-600">Mobile</span>
+                        <span className="font-semibold text-orange-500">Tracker</span> account
                     </p>
                 </div>
 
                 {/* Card */}
-                <div className="glass-card p-8 space-y-5">
+                <div className="app-card p-8 space-y-5 relative overflow-hidden">
+                    <div
+                        className="absolute top-0 inset-x-0 h-1"
+                        style={{
+                            background: 'linear-gradient(90deg, var(--blue-600), var(--orange-500))',
+                        }}
+                    />
+
                     {serverError && (
                         <div
-                            className="px-4 py-3 rounded-xl text-sm"
+                            className="px-4 py-3 rounded-xl text-sm border border-red-200"
                             style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}
                         >
                             {serverError}
@@ -55,54 +66,42 @@ export default function LoginPage() {
 
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                         <div className="space-y-1.5">
-                            <label className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
+                            <label className="text-sm font-medium text-slate-700 block">
                                 Email address
                             </label>
-                            <input
-                                id="login-email"
-                                type="email"
-                                autoComplete="email"
-                                placeholder="you@example.com"
-                                {...register('email')}
-                                className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
-                                style={{
-                                    background: 'var(--surface-2)',
-                                    border: '1px solid var(--border)',
-                                    color: 'var(--foreground)',
-                                }}
-                                onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--accent)')}
-                                onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border)')}
-                            />
+                            <div className="relative">
+                                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    id="login-email"
+                                    type="email"
+                                    autoComplete="email"
+                                    placeholder="you@example.com"
+                                    {...register('email')}
+                                    className="input-field pl-10 pr-4 py-3 text-sm"
+                                />
+                            </div>
                             {errors.email && (
-                                <p className="text-xs" style={{ color: 'var(--danger)' }}>
-                                    {errors.email.message}
-                                </p>
+                                <p className="text-xs text-red-600">{errors.email.message}</p>
                             )}
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
+                            <label className="text-sm font-medium text-slate-700 block">
                                 Password
                             </label>
-                            <input
-                                id="login-password"
-                                type="password"
-                                autoComplete="current-password"
-                                placeholder="••••••••"
-                                {...register('password')}
-                                className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
-                                style={{
-                                    background: 'var(--surface-2)',
-                                    border: '1px solid var(--border)',
-                                    color: 'var(--foreground)',
-                                }}
-                                onFocus={(e) => (e.currentTarget.style.borderColor = 'var(--accent)')}
-                                onBlur={(e) => (e.currentTarget.style.borderColor = 'var(--border)')}
-                            />
+                            <div className="relative">
+                                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    id="login-password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    placeholder="••••••••"
+                                    {...register('password')}
+                                    className="input-field pl-10 pr-4 py-3 text-sm"
+                                />
+                            </div>
                             {errors.password && (
-                                <p className="text-xs" style={{ color: 'var(--danger)' }}>
-                                    {errors.password.message}
-                                </p>
+                                <p className="text-xs text-red-600">{errors.password.message}</p>
                             )}
                         </div>
 
@@ -110,20 +109,20 @@ export default function LoginPage() {
                             id="login-submit"
                             type="submit"
                             disabled={login.isPending}
-                            className="w-full py-3 rounded-xl text-sm font-semibold transition-all mt-2"
-                            style={{
-                                background: 'linear-gradient(135deg, var(--brand-500), var(--brand-700))',
-                                color: 'white',
-                                opacity: login.isPending ? 0.7 : 1,
-                            }}
+                            className="w-full py-3 text-sm btn-primary mt-2"
                         >
                             {login.isPending ? 'Signing in…' : 'Sign In'}
                         </button>
                     </form>
 
-                    <p className="text-sm text-center" style={{ color: 'var(--muted)' }}>
+                    <div className="flex items-center justify-center gap-2 pt-2 text-xs text-slate-500">
+                        <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span>Privacy-first, consent-protected tracking</span>
+                    </div>
+
+                    <p className="text-sm text-center text-slate-500 pt-1 border-t border-slate-100">
                         Don&apos;t have an account?{' '}
-                        <Link href="/register" className="font-medium" style={{ color: 'var(--brand-400)' }}>
+                        <Link href="/register" className="font-semibold text-blue-600 hover:text-blue-700">
                             Create one
                         </Link>
                     </p>

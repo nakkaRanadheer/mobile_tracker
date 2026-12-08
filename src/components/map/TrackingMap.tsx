@@ -19,19 +19,16 @@ export function TrackingMap(props: MapViewProps) {
     return (
         <div className="relative w-full h-full" style={{ minHeight: props.minHeight ?? '400px' }}>
             {/* Top-left Map Provider Switcher / Status */}
-            <div
-                className="absolute top-3 left-14 z-[400] flex items-center gap-1 p-1 rounded-xl shadow-lg backdrop-blur-md"
-                style={{ background: 'rgba(15, 15, 26, 0.85)', border: '1px solid var(--border-strong)' }}
-            >
+            <div className="absolute top-3 left-14 z-[400] flex items-center gap-1 p-1 rounded-xl shadow-lg backdrop-blur-md bg-white/95 border border-slate-200">
                 {hasGoogleKey ? (
                     <>
                         <button
                             type="button"
                             onClick={() => setProvider('google')}
-                            className="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+                            className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
                             style={
                                 activeProvider === 'google'
-                                    ? { background: 'var(--brand-500)', color: 'white' }
+                                    ? { background: 'var(--blue-600)', color: 'white' }
                                     : { color: 'var(--muted)' }
                             }
                         >
@@ -40,10 +37,10 @@ export function TrackingMap(props: MapViewProps) {
                         <button
                             type="button"
                             onClick={() => setProvider('leaflet')}
-                            className="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+                            className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
                             style={
                                 activeProvider === 'leaflet'
-                                    ? { background: 'var(--brand-500)', color: 'white' }
+                                    ? { background: 'var(--blue-600)', color: 'white' }
                                     : { color: 'var(--muted)' }
                             }
                         >
@@ -52,8 +49,7 @@ export function TrackingMap(props: MapViewProps) {
                     </>
                 ) : (
                     <span
-                        className="px-2.5 py-1 text-[11px] font-medium"
-                        style={{ color: 'var(--muted)' }}
+                        className="px-2.5 py-1 text-[11px] font-semibold text-slate-600"
                         title="Set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env.local to enable embedded Google Maps"
                     >
                         {googleFailed ? 'OSM Fallback (Google key error)' : 'OSM Map'}

@@ -12,6 +12,21 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import {
+    AlertTriangle,
+    Check,
+    Copy,
+    ExternalLink,
+    Globe,
+    Link2,
+    MapPin,
+    QrCode,
+    Radio,
+    Search,
+    ShieldCheck,
+    Signal,
+} from 'lucide-react';
+import { Header } from '@/components/layout/Header';
 import { TrackingMap } from '@/components/map/TrackingMap';
 import { ILocationEvent } from '@/lib/types/device.types';
 import { lookupIndianNumber, IndianPhoneInfo } from '@/lib/utils/indianTelecom';
@@ -21,6 +36,7 @@ import { useDevices } from '@/hooks/useDevices';
 import { useOrigin } from '@/hooks/useOrigin';
 import { googleMapsPinUrl } from '@/lib/utils/geo';
 import { QrCodeBox } from '@/components/shared/QrCodeBox';
+import { PlatformIcon } from '@/components/shared/PlatformBadge';
 import { copyTextSafely, getErrorMessage, parseJsonSafely } from '@/lib/utils/errorMessage';
 
 interface TrackResult {
@@ -44,12 +60,12 @@ interface IpLocation {
 }
 
 const OP_COLORS: Record<string, string> = {
-    jio: '#0066cc',
-    airtel: '#e0001a',
-    vi: '#e3007a',
-    bsnl: '#009933',
-    mtnl: '#003399',
-    unknown: '#6366f1',
+    jio: '#1d4ed8',
+    airtel: '#dc2626',
+    vi: '#db2777',
+    bsnl: '#059669',
+    mtnl: '#1e40af',
+    unknown: '#2563eb',
 };
 
 function IndianPhoneInput({ onSearch }: { onSearch: (e164: string) => void }) {
@@ -68,19 +84,20 @@ function IndianPhoneInput({ onSearch }: { onSearch: (e164: string) => void }) {
         if (digits.length === 10) onSearch(normalisePhone(digits));
     };
 
-    const opColor = info ? (OP_COLORS[info.operatorCode] ?? OP_COLORS.unknown) : '#6366f1';
+    const opColor = info ? (OP_COLORS[info.operatorCode] ?? OP_COLORS.unknown) : 'var(--blue-600)';
+    const ready = digits.length === 10;
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3 w-full max-w-lg">
+        <form onSubmit={handleSubmit} className="space-y-3 w-full max-w-xl">
             <div
-                className="flex items-stretch gap-0 rounded-xl overflow-hidden"
-                style={{ border: `2px solid ${digits.length === 10 ? opColor : 'var(--border)'}`, transition: 'border-color 0.2s' }}
+                className="flex items-stretch rounded-2xl overflow-hidden bg-white shadow-sm transition-all"
+                style={{
+                    border: `2px solid ${ready ? 'var(--orange-500)' : 'var(--border-strong)'}`,
+                }}
             >
-                <div
-                    className="flex items-center px-4 gap-2 shrink-0 text-sm font-semibold"
-                    style={{ background: 'var(--surface-2)', borderRight: '1px solid var(--border)', color: 'var(--muted)' }}
-                >
-                    🇮🇳 +91
+                <div className="flex items-center px-4 gap-2 shrink-0 text-sm font-bold bg-blue-50 border-r border-slate-200 text-blue-800">
+                    <span>IN</span>
+                    <span>+91</span>
                 </div>
                 <input
                     type="tel"
@@ -88,35 +105,44 @@ function IndianPhoneInput({ onSearch }: { onSearch: (e164: string) => void }) {
                     onChange={(e) => handleChange(e.target.value)}
                     placeholder="98765 43210"
                     maxLength={10}
-                    className="flex-1 px-4 py-3.5 text-base outline-none bg-transparent tracking-wider"
-                    style={{ color: 'var(--foreground)', background: 'var(--surface-2)' }}
+                    className="flex-1 px-4 py-3.5 text-base font-medium outline-none bg-white text-slate-900 placeholder:text-slate-400 tracking-wider"
                     autoFocus
                 />
                 <button
                     type="submit"
-                    disabled={digits.length !== 10}
-                    className="px-5 font-bold text-sm transition-all shrink-0"
-                    style={{ background: digits.length === 10 ? opColor : 'var(--surface-3)', color: 'white', opacity: digits.length !== 10 ? 0.5 : 1 }}
+                    disabled={!ready}
+                    className="px-6 font-bold text-sm transition-all shrink-0 inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                    style={{
+                        background: ready
+                            ? 'linear-gradient(135deg, var(--orange-500), var(--orange-600))'
+                            : 'var(--surface-2)',
+                        color: ready ? 'white' : 'var(--muted)',
+                    }}
                 >
+                    <Search className="w-4 h-4" />
                     Track
                 </button>
             </div>
 
             {info && digits.length >= 4 && (
-                <div
-                    className="flex items-center gap-3 px-4 py-2.5 rounded-xl animate-fade-in text-xs"
-                    style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}
-                >
-                    <span className="text-lg">
-                        {info.operatorCode === 'jio' ? '📶' : info.operatorCode === 'airtel' ? '📡' : info.operatorCode === 'vi' ? '📲' : info.operatorCode === 'bsnl' ? '📞' : '📱'}
-                    </span>
-                    <div className="flex-1">
-                        <p className="font-semibold" style={{ color: opColor }}>{info.operator}</p>
-                        <p style={{ color: 'var(--muted)' }}>{info.circle} · Mobile Circle</p>
+                <div className="app-card flex items-center gap-3 px-4 py-3 animate-fade-in text-xs">
+                    <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                        style={{ background: 'var(--blue-50)', color: opColor }}
+                    >
+                        <Signal className="w-4 h-4" />
                     </div>
-                    {info.valid && digits.length === 10 && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ background: 'var(--success-surface)', color: 'var(--success)' }}>
-                            ✓ Valid
+                    <div className="flex-1">
+                        <p className="font-bold text-sm" style={{ color: opColor }}>{info.operator}</p>
+                        <p className="text-slate-500">{info.circle} · Mobile Circle</p>
+                    </div>
+                    {info.valid && ready && (
+                        <span
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold"
+                            style={{ background: 'var(--success-surface)', color: 'var(--success)' }}
+                        >
+                            <Check className="w-3.5 h-3.5" />
+                            Valid
                         </span>
                     )}
                 </div>
@@ -137,48 +163,54 @@ function ResultCard({
     const loc = result.location;
 
     return (
-        <div className="glass-card p-5 w-full max-w-lg animate-fade-in space-y-3">
+        <div className="app-card p-5 w-full max-w-xl animate-fade-in space-y-3.5 border-blue-200">
             <div className="flex items-center gap-3">
                 <div
-                    className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-white shrink-0 text-lg"
-                    style={{ background: 'linear-gradient(135deg, var(--brand-500), var(--brand-700))' }}
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-white shrink-0 text-lg shadow-sm"
+                    style={{ background: 'linear-gradient(135deg, var(--blue-600), var(--orange-500))' }}
                 >
                     {result.ownerName.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>{result.ownerName}</p>
-                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                        {result.platform === 'android' ? '🤖' : result.platform === 'ios' ? '🍎' : '📱'} {result.deviceName}
+                    <p className="font-bold text-sm text-slate-900">{result.ownerName}</p>
+                    <p className="text-xs text-slate-500 inline-flex items-center gap-1.5 mt-0.5">
+                        <PlatformIcon platform={result.platform} className="w-3.5 h-3.5 text-blue-600" />
+                        {result.deviceName}
                     </p>
                 </div>
-                <div className="text-right text-xs" style={{ color: 'var(--muted)' }}>
+                <div className="text-right text-xs text-slate-500">
                     <p>Last seen</p>
-                    <p>{result.lastSeen ? new Date(result.lastSeen).toLocaleTimeString('en-IN') : 'Never'}</p>
+                    <p className="font-semibold text-slate-700">
+                        {result.lastSeen ? new Date(result.lastSeen).toLocaleTimeString('en-IN') : 'Never'}
+                    </p>
                 </div>
             </div>
 
             {loc ? (
                 <>
                     {address && (
-                        <div className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-lg" style={{ background: 'var(--surface-3)', color: 'var(--foreground)' }}>
-                            <span>📍 {address}</span>
+                        <div className="flex items-center justify-between gap-2 text-xs px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-100 text-slate-800">
+                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                                {address}
+                            </span>
                             {geocodeProvider && (
-                                <span className="text-[10px] shrink-0" style={{ color: 'var(--muted)' }}>
+                                <span className="text-[10px] font-semibold shrink-0 text-blue-700">
                                     via {geocodeProvider === 'google' ? 'Google' : 'OSM'}
                                 </span>
                             )}
                         </div>
                     )}
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
                         {([
                             ['Latitude', loc.latitude.toFixed(6)],
                             ['Longitude', loc.longitude.toFixed(6)],
                             ['Accuracy', loc.accuracy ? `±${Math.round(loc.accuracy)}m` : '—'],
                             ['Updated', new Date(loc.timestamp).toLocaleTimeString('en-IN')],
                         ] as [string, string][]).map(([label, val]) => (
-                            <div key={label} className="rounded-lg p-2.5" style={{ background: 'var(--surface-3)' }}>
-                                <p style={{ color: 'var(--muted)' }}>{label}</p>
-                                <p className="font-mono font-bold mt-0.5" style={{ color: 'var(--foreground)' }}>{val}</p>
+                            <div key={label} className="rounded-xl p-3 bg-slate-50 border border-slate-100">
+                                <p className="text-slate-500">{label}</p>
+                                <p className="font-mono font-bold mt-0.5 text-slate-900">{val}</p>
                             </div>
                         ))}
                     </div>
@@ -187,17 +219,20 @@ function ResultCard({
                             href={googleMapsPinUrl(loc.latitude, loc.longitude)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs font-medium underline"
-                            style={{ color: 'var(--brand-400)' }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
                         >
-                            Open in Google Maps ↗
+                            Open in Google Maps
+                            <ExternalLink className="w-3.5 h-3.5" />
                         </a>
                     </div>
                 </>
             ) : (
-                <p className="text-xs p-3 rounded-lg" style={{ background: 'var(--surface-3)', color: 'var(--muted)' }}>
-                    ⚠️ This device has not pushed any GPS coordinates yet. Ask the owner to open their Share link on their phone.
-                </p>
+                <div className="flex items-start gap-2 text-xs p-3.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-800">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-orange-500" />
+                    <span>
+                        This device has not pushed any GPS coordinates yet. Ask the owner to open their Share link on their phone.
+                    </span>
+                </div>
             )}
         </div>
     );
@@ -228,21 +263,22 @@ function ShareLinkHelper() {
     };
 
     return (
-        <div className="glass-card p-5 w-full max-w-lg animate-fade-in space-y-3">
+        <div className="app-card p-5 w-full max-w-xl animate-fade-in space-y-3">
             <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    <span className="text-lg">🔗</span>
+                <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-orange-500 shrink-0">
+                        <Link2 className="w-4 h-4" />
+                    </div>
                     <div>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Quick GPS Share Link</p>
-                        <p className="text-xs" style={{ color: 'var(--muted)' }}>Open or scan on target device to push live GPS coordinates.</p>
+                        <p className="text-sm font-bold text-slate-900">Quick GPS Share Link</p>
+                        <p className="text-xs text-slate-500">Open or scan on target device to push live GPS coordinates.</p>
                     </div>
                 </div>
                 {devices.length > 1 && (
                     <select
                         value={activeId}
                         onChange={(e) => setSelectedId(e.target.value)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs outline-none"
-                        style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
+                        className="input-field px-2.5 py-1.5 text-xs w-auto font-medium"
                     >
                         {devices.map((d) => (
                             <option key={d._id} value={d._id}>{d.name}</option>
@@ -250,29 +286,27 @@ function ShareLinkHelper() {
                     </select>
                 )}
             </div>
-            <div className="flex items-center gap-2 p-3 rounded-xl" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-                <code className="flex-1 text-xs break-all" style={{ color: 'var(--success)' }}>{shareUrl}</code>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <code className="flex-1 text-xs break-all font-mono text-blue-700">{shareUrl}</code>
                 <button
                     type="button"
                     onClick={() => setShowQr((v) => !v)}
-                    className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium"
-                    style={{ background: 'var(--surface-3)', color: 'var(--foreground)' }}
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold btn-outline"
                 >
+                    <QrCode className="w-3.5 h-3.5" />
                     {showQr ? 'Hide QR' : 'QR'}
                 </button>
                 <button
                     type="button"
                     onClick={copy}
-                    className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium"
-                    style={{ background: 'var(--surface-3)', color: 'var(--foreground)' }}
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold btn-secondary"
                 >
-                    {copied ? '✓ Copied' : 'Copy'}
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? 'Copied' : 'Copy'}
                 </button>
             </div>
             {copyError && (
-                <p className="text-xs" style={{ color: 'var(--warning)' }}>
-                    ⚠ {copyError}
-                </p>
+                <p className="text-xs text-amber-700">{copyError}</p>
             )}
             {showQr && (
                 <div className="pt-1">
@@ -356,10 +390,6 @@ export default function PhoneTrackPage() {
         return () => clearInterval(id);
     }, [searchPhone, result, runLookup]);
 
-    // Priority for map display:
-    // 1. Live GPS of tracked phone number
-    // 2. Telecom circle approximate center if a number was searched without live GPS
-    // 3. Caller's own Google Geolocation / IP location before searching
     const mapLocation: ILocationEvent | null = result?.location
         ? {
               ...result.location,
@@ -413,98 +443,112 @@ export default function PhoneTrackPage() {
             : 'IP Approx';
 
     return (
-        <div className="flex flex-col h-full gap-5 animate-fade-in overflow-y-auto p-6">
-            <div>
-                <h1 className="text-2xl font-bold" style={{ color: 'var(--foreground)' }}>🇮🇳 Track Indian Mobile Number</h1>
-                <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
-                    Enter a 10-digit Indian number for carrier &amp; telecom circle intelligence plus consented live GPS on Google Maps.
-                </p>
-            </div>
+        <>
+            <Header
+                title="Track Indian Mobile Number"
+                subtitle="Carrier & telecom circle intelligence plus consented live GPS"
+            />
+            <div className="flex flex-col flex-1 gap-5 animate-fade-in overflow-y-auto p-6">
+                <IndianPhoneInput onSearch={(e164) => runLookup(e164, false)} />
 
-            <IndianPhoneInput onSearch={(e164) => runLookup(e164, false)} />
+                {loading && (
+                    <p className="text-sm font-medium text-blue-600 animate-pulse inline-flex items-center gap-2">
+                        <Radio className="w-4 h-4" />
+                        Looking up {searchPhone}…
+                    </p>
+                )}
 
-            {loading && <p className="text-sm animate-pulse" style={{ color: 'var(--muted)' }}>🔍 Looking up {searchPhone}…</p>}
+                {error && !loading && (
+                    <div
+                        className="p-4 rounded-2xl max-w-xl text-sm border border-red-200"
+                        style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}
+                    >
+                        <p className="font-bold mb-1">{error}</p>
+                        {error.toLowerCase().includes('not found') || error.toLowerCase().includes('verified') ? (
+                            <p className="text-xs text-red-700/90">
+                                No verified MobileTracker account is linked to this number yet. Showing its registered TRAI telecom circle on the map below.
+                            </p>
+                        ) : error.toLowerCase().includes('consent') ? (
+                            <p className="text-xs text-red-700/90">
+                                The owner hasn&apos;t granted location sharing consent on any active device yet. Ask them to enable consent in <strong>Privacy Settings</strong>.
+                            </p>
+                        ) : null}
 
-            {error && !loading && (
-                <div className="p-4 rounded-xl max-w-lg text-sm" style={{ background: 'var(--danger-surface)', color: 'var(--danger)', border: '1px solid var(--danger)' }}>
-                    <p className="font-semibold mb-1">❌ {error}</p>
-                    {error.toLowerCase().includes('not found') || error.toLowerCase().includes('verified') ? (
-                        <p className="text-xs opacity-85">
-                            No verified MobileTracker account is linked to this number yet. Showing its registered TRAI telecom circle on the map below.
-                        </p>
-                    ) : error.toLowerCase().includes('consent') ? (
-                        <p className="text-xs opacity-85">
-                            The owner hasn&apos;t granted location sharing consent on any active device yet. Ask them to enable consent in <strong>Privacy Settings</strong>.
-                        </p>
-                    ) : null}
-
-                    {phoneInfo?.valid && (
-                        <div className="mt-3 pt-3 border-t flex items-center justify-between gap-3" style={{ borderColor: 'rgba(239,68,68,0.3)' }}>
-                            <div>
-                                <p className="font-semibold text-xs">{phoneInfo.operator}</p>
-                                <p className="text-xs opacity-75">{phoneInfo.circle} Telecom Circle · Approximate region mapped</p>
+                        {phoneInfo?.valid && (
+                            <div className="mt-3 pt-3 border-t border-red-200 flex items-center justify-between gap-3">
+                                <div>
+                                    <p className="font-semibold text-xs">{phoneInfo.operator}</p>
+                                    <p className="text-xs opacity-80">{phoneInfo.circle} Telecom Circle · Approximate region mapped</p>
+                                </div>
                             </div>
+                        )}
+                    </div>
+                )}
+
+                {result && !loading && (
+                    <ResultCard result={result} address={address} geocodeProvider={geocode?.provider} />
+                )}
+
+                {!searchPhone && !loading && ipLocation && (
+                    <div className="app-card p-4 max-w-xl animate-fade-in text-xs space-y-1">
+                        <p className="font-bold text-sm text-slate-900 inline-flex items-center gap-2">
+                            <Globe className="w-4 h-4 text-blue-600" />
+                            Your Approximate Location ({ipLocation.provider === 'google-geolocation' ? 'Google Geolocation' : 'IP-based'})
+                        </p>
+                        {(ipLocation.city || ipLocation.region) && (
+                            <p className="text-slate-600">
+                                {[ipLocation.city, ipLocation.region, ipLocation.country].filter(Boolean).join(', ')}
+                            </p>
+                        )}
+                        {ipLocation.isp && <p className="text-slate-500">ISP: {ipLocation.isp}</p>}
+                        <p className="font-mono text-slate-500">
+                            {ipLocation.lat.toFixed(4)}, {ipLocation.lng.toFixed(4)}
+                        </p>
+                    </div>
+                )}
+
+                {mapLocation && (
+                    <div className="min-h-[420px] rounded-2xl overflow-hidden flex-1 border border-slate-200 shadow-sm bg-white">
+                        <TrackingMap
+                            location={mapLocation}
+                            history={result?.history ?? []}
+                            deviceName={mapTitle}
+                            address={address}
+                            accuracyLabel={accuracyLabel}
+                        />
+                    </div>
+                )}
+
+                <ShareLinkHelper />
+
+                {!searchPhone && (
+                    <div className="app-card p-5 max-w-xl space-y-3.5 text-xs">
+                        <p className="font-bold text-sm text-slate-900">How Mobile Number Tracking Works</p>
+                        <div className="space-y-2.5 text-slate-600">
+                            {[
+                                ['1', 'Enter any 10-digit Indian number to see TRAI carrier + telecom circle and map its home region.'],
+                                ['2', 'If the owner registered, verified via OTP, and enabled consent, live GPS & movement trail appear automatically.'],
+                                ['3', 'Or copy a Quick GPS Share Link above — when opened on the target phone, live GPS streams every 5 seconds.'],
+                                ['4', 'Coordinates are reverse-geocoded via Google Geocoding API (or OSM fallback) and plotted on Google Maps / OSM.'],
+                            ].map(([num, text]) => (
+                                <div key={num} className="flex items-start gap-2.5">
+                                    <span
+                                        className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 mt-0.5"
+                                        style={{ background: Number(num) % 2 === 1 ? 'var(--blue-600)' : 'var(--orange-500)' }}
+                                    >
+                                        {num}
+                                    </span>
+                                    <p className="leading-relaxed">{text}</p>
+                                </div>
+                            ))}
                         </div>
-                    )}
-                </div>
-            )}
-
-            {result && !loading && (
-                <ResultCard result={result} address={address} geocodeProvider={geocode?.provider} />
-            )}
-
-            {!searchPhone && !loading && ipLocation && (
-                <div className="glass-card p-4 max-w-lg animate-fade-in text-xs space-y-1">
-                    <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>
-                        🌐 Your Approximate Location ({ipLocation.provider === 'google-geolocation' ? 'Google Geolocation' : 'IP-based'})
-                    </p>
-                    {(ipLocation.city || ipLocation.region) && (
-                        <p style={{ color: 'var(--muted)' }}>
-                            {[ipLocation.city, ipLocation.region, ipLocation.country].filter(Boolean).join(', ')}
-                        </p>
-                    )}
-                    {ipLocation.isp && <p style={{ color: 'var(--muted)' }}>ISP: {ipLocation.isp}</p>}
-                    <p className="font-mono" style={{ color: 'var(--muted)' }}>
-                        {ipLocation.lat.toFixed(4)}, {ipLocation.lng.toFixed(4)}
-                    </p>
-                </div>
-            )}
-
-            {mapLocation && (
-                <div className="min-h-[420px] rounded-2xl overflow-hidden flex-1" style={{ border: '1px solid var(--border)' }}>
-                    <TrackingMap
-                        location={mapLocation}
-                        history={result?.history ?? []}
-                        deviceName={mapTitle}
-                        address={address}
-                        accuracyLabel={accuracyLabel}
-                    />
-                </div>
-            )}
-
-            <ShareLinkHelper />
-
-            {!searchPhone && (
-                <div className="glass-card p-5 max-w-lg space-y-3 text-xs">
-                    <p className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>How Mobile Number Tracking Works</p>
-                    <div className="space-y-2" style={{ color: 'var(--muted)' }}>
-                        {[
-                            ['1️⃣', 'Enter any 10-digit Indian number to see TRAI carrier + telecom circle and map its home region.'],
-                            ['2️⃣', 'If the owner registered, verified via OTP, and enabled consent, live GPS & movement trail appear automatically.'],
-                            ['3️⃣', 'Or copy a Quick GPS Share Link above — when opened on the target phone, live GPS streams every 5 seconds.'],
-                            ['4️⃣', 'Coordinates are reverse-geocoded via Google Geocoding API (or OSM fallback) and plotted on Google Maps / OSM.'],
-                        ].map(([icon, text]) => (
-                            <div key={icon} className="flex gap-2">
-                                <span>{icon}</span>
-                                <p>{text}</p>
-                            </div>
-                        ))}
+                        <div className="p-3 rounded-xl text-xs bg-blue-50 border border-blue-100 text-blue-800 flex items-center gap-2 font-medium">
+                            <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                            Privacy protected — live GPS requires account OTP verification + explicit device consent.
+                        </div>
                     </div>
-                    <div className="pt-2 p-3 rounded-xl text-xs" style={{ background: 'rgba(99,102,241,0.1)', color: 'var(--brand-400)' }}>
-                        🔒 Privacy protected — live GPS requires account OTP verification + explicit device consent.
-                    </div>
-                </div>
-            )}
-        </div>
+                )}
+            </div>
+        </>
     );
 }

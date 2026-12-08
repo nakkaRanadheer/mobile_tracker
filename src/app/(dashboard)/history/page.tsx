@@ -1,4 +1,8 @@
 'use client';
+import { Suspense, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { format } from 'date-fns';
+import { Clock, Flag, Inbox, MapPin, Route } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { TrackingMap } from '@/components/map/TrackingMap';
 import { useDevices } from '@/hooks/useDevices';
@@ -8,9 +12,6 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorFallback } from '@/components/shared/ErrorFallback';
 import { getErrorMessage } from '@/lib/utils/errorMessage';
 import { formatDistance, totalPathDistanceMeters } from '@/lib/utils/geo';
-import { Suspense, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { format } from 'date-fns';
 import { ILocationEvent } from '@/lib/types/device.types';
 
 function HistoryContent() {
@@ -47,8 +48,8 @@ function HistoryContent() {
                     <select
                         value={deviceId}
                         onChange={(e) => handleDeviceChange(e.target.value)}
-                        className="px-4 py-2.5 rounded-xl text-sm outline-none"
-                        style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--foreground)', minWidth: 200 }}
+                        className="input-field px-4 py-2.5 text-sm font-medium w-auto"
+                        style={{ minWidth: 200 }}
                     >
                         <option value="">Select device…</option>
                         {devices?.map((d) => <option key={d._id} value={d._id}>{d.name}</option>)}
@@ -60,8 +61,7 @@ function HistoryContent() {
                             setLimit(Number(e.target.value));
                             setSelectedIndex(null);
                         }}
-                        className="px-3 py-2.5 rounded-xl text-sm outline-none"
-                        style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
+                        className="input-field px-3.5 py-2.5 text-sm font-medium w-auto"
                     >
                         <option value={25}>Last 25</option>
                         <option value={50}>Last 50</option>
@@ -70,14 +70,15 @@ function HistoryContent() {
                     </select>
 
                     {history && history.length > 0 && (
-                        <div className="flex items-center gap-3 ml-auto text-xs" style={{ color: 'var(--muted)' }}>
+                        <div className="flex items-center gap-3 ml-auto text-xs font-medium text-slate-500">
                             <span>{history.length} events</span>
                             {history.length > 1 && (
                                 <span
-                                    className="px-2.5 py-1 rounded-full font-medium"
-                                    style={{ background: 'rgba(99,102,241,0.15)', color: 'var(--brand-400)' }}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold border border-orange-200"
+                                    style={{ background: 'var(--orange-50)', color: 'var(--orange-700)' }}
                                 >
-                                    🛣 {formatDistance(totalDistance)} total
+                                    <Route className="w-3.5 h-3.5 text-orange-500" />
+                                    {formatDistance(totalDistance)} total
                                 </span>
                             )}
                         </div>
@@ -85,42 +86,41 @@ function HistoryContent() {
                 </div>
 
                 {shortAddress && (
-                    <div
-                        className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl text-xs shrink-0"
-                        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                    >
-                        <span style={{ color: 'var(--foreground)' }}>
-                            📍 Point #{activeIndex + 1}: {shortAddress}
+                    <div className="app-card flex items-center justify-between gap-3 px-4 py-2.5 text-xs shrink-0">
+                        <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                            <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+                            Point #{activeIndex + 1}: {shortAddress}
                         </span>
-                        <span style={{ color: 'var(--muted)' }}>
+                        <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
                             {geocode?.provider === 'google' ? 'Google Geocoding' : 'OSM Nominatim'}
                         </span>
                     </div>
                 )}
 
                 {devicesError ? (
-                    <ErrorFallback
-                        message={getErrorMessage(devicesError, 'Failed to load devices.')}
-                        onRetry={() => refetchDevices()}
-                    />
+                    <div className="app-card">
+                        <ErrorFallback
+                            message={getErrorMessage(devicesError, 'Failed to load devices.')}
+                            onRetry={() => refetchDevices()}
+                        />
+                    </div>
                 ) : !deviceId ? (
-                    <EmptyState icon={<span className="text-2xl">🕐</span>} title="Select a device" description="Choose a device to view its location history." />
+                    <EmptyState icon={<Clock className="w-7 h-7" />} title="Select a device" description="Choose a device to view its location history." />
                 ) : historyError ? (
-                    <ErrorFallback
-                        message={getErrorMessage(historyError, 'Failed to load location history.')}
-                        onRetry={() => refetchHistory()}
-                    />
+                    <div className="app-card">
+                        <ErrorFallback
+                            message={getErrorMessage(historyError, 'Failed to load location history.')}
+                            onRetry={() => refetchHistory()}
+                        />
+                    </div>
                 ) : isLoading ? (
-                    <div className="flex-1 skeleton rounded-xl" />
+                    <div className="flex-1 skeleton rounded-2xl" />
                 ) : !history || history.length === 0 ? (
-                    <EmptyState icon={<span className="text-2xl">📭</span>} title="No history" description="No location events found for this device in the selected range." />
+                    <EmptyState icon={<Inbox className="w-7 h-7" />} title="No history" description="No location events found for this device in the selected range." />
                 ) : (
                     <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-4 overflow-hidden">
                         {/* Map with path */}
-                        <div
-                            className="min-h-[380px] lg:min-h-0 rounded-xl overflow-hidden"
-                            style={{ border: '1px solid var(--border)' }}
-                        >
+                        <div className="min-h-[380px] lg:min-h-0 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-white">
                             <TrackingMap
                                 location={history[0]}
                                 history={history}
@@ -132,41 +132,60 @@ function HistoryContent() {
                         </div>
 
                         {/* Event list */}
-                        <div className="overflow-y-auto space-y-2 pr-1">
+                        <div className="overflow-y-auto space-y-2.5 pr-1">
                             {history.map((event: ILocationEvent, i: number) => {
                                 const isSelected = selectedIndex === i || (selectedIndex == null && i === 0);
+                                const isLatest = i === 0;
+                                const isOldest = i === history.length - 1;
                                 return (
                                     <button
                                         type="button"
                                         key={event._id}
                                         onClick={() => setSelectedIndex(i)}
-                                        className="w-full text-left glass-card px-4 py-3 flex items-center gap-3 animate-fade-in transition-all"
+                                        className="w-full text-left app-card px-4 py-3 flex items-center gap-3 animate-fade-in transition-all cursor-pointer hover:border-blue-200"
                                         style={{
                                             animationDelay: `${Math.min(i * 20, 300)}ms`,
-                                            borderColor: isSelected ? 'var(--brand-500)' : 'var(--border)',
-                                            background: isSelected ? 'rgba(99,102,241,0.12)' : undefined,
+                                            borderColor: isSelected ? 'var(--blue-600)' : 'var(--border)',
+                                            background: isSelected ? 'var(--blue-50)' : 'var(--surface)',
                                         }}
                                     >
                                         <div
-                                            className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                                            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                                             style={{
-                                                background: i === 0 ? 'rgba(99,102,241,0.25)' : i === history.length - 1 ? 'rgba(34,211,160,0.2)' : 'var(--surface-3)',
-                                                color: i === 0 ? 'var(--brand-400)' : i === history.length - 1 ? 'var(--success)' : 'var(--muted)',
+                                                background: isLatest
+                                                    ? 'var(--orange-500)'
+                                                    : isOldest
+                                                      ? 'var(--success-surface)'
+                                                      : 'var(--surface-2)',
+                                                color: isLatest
+                                                    ? 'white'
+                                                    : isOldest
+                                                      ? 'var(--success)'
+                                                      : 'var(--muted)',
                                             }}
                                         >
-                                            {i === 0 ? '📍' : i === history.length - 1 ? '🚩' : i + 1}
+                                            {isLatest ? (
+                                                <MapPin className="w-4 h-4" />
+                                            ) : isOldest ? (
+                                                <Flag className="w-3.5 h-3.5" />
+                                            ) : (
+                                                i + 1
+                                            )}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-xs font-medium font-mono" style={{ color: 'var(--foreground)' }}>
+                                            <p className="text-xs font-semibold font-mono text-slate-900">
                                                 {event.latitude.toFixed(5)}, {event.longitude.toFixed(5)}
                                             </p>
-                                            <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
+                                            <p className="text-xs mt-0.5 text-slate-500">
                                                 {format(new Date(event.timestamp), 'PPpp')}
                                                 {event.accuracy ? ` · ±${Math.round(event.accuracy)}m` : ''}
                                             </p>
                                         </div>
-                                        {i === 0 && (
-                                            <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'rgba(99,102,241,0.2)', color: 'var(--brand-400)' }}>
+                                        {isLatest && (
+                                            <span
+                                                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                                                style={{ background: 'var(--orange-100)', color: 'var(--orange-700)' }}
+                                            >
                                                 Latest
                                             </span>
                                         )}
@@ -183,7 +202,7 @@ function HistoryContent() {
 
 export default function HistoryPage() {
     return (
-        <Suspense fallback={<div className="flex-1 p-6"><div className="skeleton h-full rounded-xl" /></div>}>
+        <Suspense fallback={<div className="flex-1 p-6"><div className="skeleton h-full rounded-2xl" /></div>}>
             <HistoryContent />
         </Suspense>
     );
