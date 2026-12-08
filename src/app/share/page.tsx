@@ -10,8 +10,21 @@
 
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import {
+    AlertTriangle,
+    ExternalLink,
+    Globe,
+    MapPin,
+    Play,
+    Radio,
+    ShieldCheck,
+    Square,
+    Sun,
+    XCircle,
+} from 'lucide-react';
 import { googleMapsPinUrl } from '@/lib/utils/geo';
 import { TrackingMap } from '@/components/map/TrackingMap';
+import { BrandMark } from '@/components/shared/BrandMark';
 import { ILocationEvent } from '@/lib/types/device.types';
 import { getErrorMessage, parseJsonSafely } from '@/lib/utils/errorMessage';
 
@@ -281,7 +294,6 @@ function ShareContent() {
                     if (shouldPushImmediately) pushCoords(next);
                 },
                 (err) => {
-                    // Timeout (3) or position unavailable (2) with high accuracy -> auto-fallback to Wi-Fi/cell accuracy
                     if (highAccuracy && (err.code === 2 || err.code === 3)) {
                         startGeoWatch(false);
                         return;
@@ -395,10 +407,12 @@ function ShareContent() {
 
     if (!token) {
         return (
-            <div className="text-center space-y-4">
-                <div className="text-5xl">⚠️</div>
-                <h2 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>Invalid Link</h2>
-                <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            <div className="app-card p-8 text-center space-y-4 max-w-sm w-full">
+                <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-orange-50 border border-orange-200 text-orange-500">
+                    <AlertTriangle className="w-7 h-7" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">Invalid Link</h2>
+                <p className="text-sm text-slate-500">
                     This sharing link is missing a device token. Please use the link from the Add Device page.
                 </p>
             </div>
@@ -406,16 +420,18 @@ function ShareContent() {
     }
 
     if (checkingDevice) {
-        return <div className="text-sm animate-pulse" style={{ color: 'var(--muted)' }}>Verifying device link…</div>;
+        return <div className="text-sm font-medium text-blue-600 animate-pulse">Verifying device link…</div>;
     }
 
     if (tokenError) {
         return (
-            <div className="text-center space-y-4 max-w-sm">
-                <div className="text-5xl">❌</div>
-                <h2 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>Link Not Valid</h2>
-                <p className="text-sm" style={{ color: 'var(--danger)' }}>{tokenError}</p>
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            <div className="app-card p-8 text-center space-y-4 max-w-sm w-full">
+                <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-red-50 border border-red-200 text-red-600">
+                    <XCircle className="w-7 h-7" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">Link Not Valid</h2>
+                <p className="text-sm text-red-600">{tokenError}</p>
+                <p className="text-xs text-slate-500">
                     Generate a fresh sharing link from the Devices or Add Device page.
                 </p>
             </div>
@@ -440,24 +456,36 @@ function ShareContent() {
             : null;
 
     return (
-        <div className="space-y-5 w-full max-w-sm">
-            <div className="text-center space-y-2">
-                <div className="text-5xl">{status === 'tracking' ? '📡' : status === 'stopped' ? '🛑' : '📍'}</div>
+        <div className="app-card p-7 space-y-5 w-full max-w-sm animate-fade-in">
+            <div className="text-center space-y-2.5">
+                <div
+                    className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border"
+                    style={{
+                        background: status === 'tracking' ? 'var(--orange-50)' : 'var(--blue-50)',
+                        borderColor: status === 'tracking' ? 'var(--orange-200)' : 'var(--blue-100)',
+                        color: status === 'tracking' ? 'var(--orange-500)' : 'var(--blue-600)',
+                    }}
+                >
+                    {status === 'tracking' ? (
+                        <Radio className="w-8 h-8 animate-pulse" />
+                    ) : status === 'stopped' ? (
+                        <Square className="w-7 h-7" />
+                    ) : (
+                        <MapPin className="w-8 h-8" />
+                    )}
+                </div>
                 {deviceInfo && (
-                    <span
-                        className="inline-block text-[11px] px-2.5 py-0.5 rounded-full font-medium"
-                        style={{ background: 'var(--surface-2)', color: 'var(--brand-400)', border: '1px solid var(--border)' }}
-                    >
+                    <span className="inline-block text-[11px] px-3 py-1 rounded-full font-semibold bg-blue-50 text-blue-700 border border-blue-100">
                         {deviceInfo.name} · {deviceInfo.consentGranted ? 'Consent Active' : 'Consent Pending'}
                     </span>
                 )}
-                <h1 className="text-2xl font-bold" style={{ color: 'var(--foreground)' }}>
+                <h1 className="text-2xl font-bold text-slate-900">
                     {status === 'tracking' ? 'Sharing Location' :
                      status === 'stopped' ? 'Sharing Stopped' :
                      status === 'requesting' ? 'Requesting Location…' :
                      status === 'error' ? 'Location Error' : 'Share Your Location'}
                 </h1>
-                <p className="text-sm" style={{ color: 'var(--muted)' }}>
+                <p className="text-sm text-slate-500">
                     {status === 'idle' && 'Tap below to enable consent and start sharing your live GPS location.'}
                     {status === 'requesting' && 'Please allow location access when prompted…'}
                     {status === 'tracking' &&
@@ -471,40 +499,42 @@ function ShareContent() {
                 </p>
                 {status === 'tracking' && (
                     <span
-                        className="inline-block text-[11px] px-2.5 py-0.5 rounded-full font-medium"
+                        className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1 rounded-full font-semibold"
                         style={
                             wakeLockActive
                                 ? { background: 'var(--success-surface)', color: 'var(--success)' }
-                                : { background: 'var(--surface-3)', color: 'var(--muted)' }
+                                : { background: 'var(--surface-2)', color: 'var(--muted)' }
                         }
                     >
-                        {wakeLockActive ? '☀ Screen Wake Lock Active' : 'Keep screen open for continuous GPS'}
+                        <Sun className="w-3.5 h-3.5" />
+                        {wakeLockActive ? 'Screen Wake Lock Active' : 'Keep screen open for continuous GPS'}
                     </span>
                 )}
             </div>
 
             {status === 'tracking' && (
-                <div className="glass-card p-4 space-y-3 animate-fade-in">
+                <div className="space-y-3 animate-fade-in">
                     <div className="grid grid-cols-2 gap-3 text-xs">
-                        <div className="bg-[var(--surface-3)] rounded-xl p-3">
-                            <p style={{ color: 'var(--muted)' }}>Pushes sent</p>
-                            <p className="text-xl font-bold mt-1" style={{ color: 'var(--foreground)' }}>{pushStatus.total}</p>
+                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3">
+                            <p className="text-slate-500">Pushes sent</p>
+                            <p className="text-xl font-bold mt-1 text-slate-900">{pushStatus.total}</p>
                         </div>
-                        <div className="bg-[var(--surface-3)] rounded-xl p-3">
-                            <p style={{ color: 'var(--muted)' }}>Last push</p>
-                            <p className="text-xs font-semibold mt-1" style={{ color: 'var(--foreground)' }}>
+                        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3">
+                            <p className="text-slate-500">Last push</p>
+                            <p className="text-xs font-bold mt-1 text-slate-900">
                                 {pushStatus.lastAt ? pushStatus.lastAt.toLocaleTimeString() : '—'}
                             </p>
                         </div>
                         {pushStatus.lastLat != null && pushStatus.lastLng != null && (
-                            <div className="col-span-2 bg-[var(--surface-3)] rounded-xl p-3 space-y-1">
-                                <p style={{ color: 'var(--muted)' }}>Current position</p>
-                                <p className="font-mono text-xs" style={{ color: 'var(--success)' }}>
+                            <div className="col-span-2 bg-blue-50 border border-blue-100 rounded-xl p-3 space-y-1.5">
+                                <p className="text-blue-700 font-semibold">Current position</p>
+                                <p className="font-mono text-xs font-bold text-slate-900">
                                     {pushStatus.lastLat.toFixed(6)}, {pushStatus.lastLng.toFixed(6)}
                                 </p>
                                 {pushStatus.lastAddress && (
-                                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                                        📍 {pushStatus.lastAddress}
+                                    <p className="text-xs text-slate-600 flex items-center gap-1">
+                                        <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                                        {pushStatus.lastAddress}
                                     </p>
                                 )}
                                 <div className="flex items-center justify-between pt-1">
@@ -512,16 +542,15 @@ function ShareContent() {
                                         href={googleMapsPinUrl(pushStatus.lastLat, pushStatus.lastLng)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-[11px] underline"
-                                        style={{ color: 'var(--brand-400)' }}
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 underline"
                                     >
-                                        View in Google Maps ↗
+                                        View in Google Maps
+                                        <ExternalLink className="w-3 h-3" />
                                     </a>
                                     <button
                                         type="button"
                                         onClick={() => setShowMap((v) => !v)}
-                                        className="text-[11px] underline"
-                                        style={{ color: 'var(--foreground)' }}
+                                        className="text-[11px] font-semibold text-slate-700 underline cursor-pointer"
                                     >
                                         {showMap ? 'Hide map' : 'Show mini-map'}
                                     </button>
@@ -531,7 +560,7 @@ function ShareContent() {
                     </div>
 
                     {showMap && previewLocation && (
-                        <div className="h-[220px] rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
+                        <div className="h-[220px] rounded-xl overflow-hidden border border-slate-200">
                             <TrackingMap
                                 location={previewLocation}
                                 deviceName={deviceInfo?.name ?? 'Your Phone'}
@@ -544,8 +573,11 @@ function ShareContent() {
             )}
 
             {pushStatus.error && (
-                <div className="p-3 rounded-xl text-xs" style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}>
-                    ❌ {pushStatus.error}
+                <div
+                    className="p-3.5 rounded-xl text-xs border border-red-200"
+                    style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}
+                >
+                    {pushStatus.error}
                 </div>
             )}
 
@@ -555,24 +587,24 @@ function ShareContent() {
                         type="button"
                         onClick={startTracking}
                         disabled={deviceInfo?.isActive === false}
-                        className="w-full py-4 rounded-2xl text-base font-bold transition-all disabled:opacity-50"
-                        style={{ background: 'linear-gradient(135deg, var(--brand-500), var(--brand-700))', color: 'white' }}
+                        className="w-full py-4 rounded-2xl text-base inline-flex items-center justify-center gap-2 btn-primary"
                     >
+                        <Play className="w-4 h-4 fill-current" />
                         {status === 'stopped'
-                            ? '▶ Resume GPS Sharing'
+                            ? 'Resume GPS Sharing'
                             : deviceInfo && !deviceInfo.consentGranted
-                              ? '▶ Grant Consent & Start GPS'
-                              : '▶ Start GPS Sharing'}
+                              ? 'Grant Consent & Start GPS'
+                              : 'Start GPS Sharing'}
                     </button>
 
                     {status === 'error' && (
                         <button
                             type="button"
                             onClick={pushNetworkFallback}
-                            className="w-full py-3 rounded-2xl text-sm font-semibold transition-all"
-                            style={{ background: 'var(--surface-2)', color: 'var(--foreground)', border: '1px solid var(--border)' }}
+                            className="w-full py-3 rounded-2xl text-sm inline-flex items-center justify-center gap-2 btn-outline"
                         >
-                            🌐 Push Approximate Network Location
+                            <Globe className="w-4 h-4 text-blue-600" />
+                            Push Approximate Network Location
                         </button>
                     )}
                 </div>
@@ -580,16 +612,19 @@ function ShareContent() {
                 <button
                     type="button"
                     onClick={stopTracking}
-                    className="w-full py-4 rounded-2xl text-base font-bold transition-all"
-                    style={{ background: 'var(--danger-surface)', color: 'var(--danger)', border: '1px solid var(--danger)' }}
+                    className="w-full py-4 rounded-2xl text-base font-bold inline-flex items-center justify-center gap-2 border border-red-300 cursor-pointer"
+                    style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}
                 >
-                    ■ Stop Sharing
+                    <Square className="w-4 h-4 fill-current" />
+                    Stop Sharing
                 </button>
             )}
 
-            <p className="text-xs text-center" style={{ color: 'var(--muted)' }}>
-                🔒 Your location is only sent to the account that generated this link.
-                You can stop sharing at any time by closing this page or tapping Stop.
+            <p className="text-xs text-center text-slate-500 flex items-center justify-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>
+                    Location is only sent to the account that generated this link. Tap Stop anytime.
+                </span>
             </p>
         </div>
     );
@@ -599,17 +634,16 @@ export default function SharePage() {
     return (
         <div
             className="min-h-screen flex flex-col items-center justify-center p-6"
-            style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(99,102,241,0.15) 0%, var(--background) 70%)' }}
+            style={{
+                background:
+                    'radial-gradient(circle at 20% 15%, rgba(37, 99, 235, 0.12) 0%, transparent 45%), radial-gradient(circle at 80% 20%, rgba(249, 115, 22, 0.12) 0%, transparent 45%), var(--background)',
+            }}
         >
-            <div className="mb-8 text-center">
-                <div
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3"
-                    style={{ background: 'linear-gradient(135deg, var(--brand-500), var(--brand-700))' }}
-                >📡</div>
-                <span className="font-bold" style={{ color: 'var(--foreground)' }}>MobileTracker</span>
+            <div className="mb-6">
+                <BrandMark size="md" />
             </div>
 
-            <Suspense fallback={<div className="text-sm" style={{ color: 'var(--muted)' }}>Loading…</div>}>
+            <Suspense fallback={<div className="text-sm text-slate-500">Loading…</div>}>
                 <ShareContent />
             </Suspense>
         </div>

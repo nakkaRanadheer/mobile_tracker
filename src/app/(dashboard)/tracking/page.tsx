@@ -1,15 +1,24 @@
 'use client';
+import { Suspense, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { formatDistanceToNow } from 'date-fns';
+import {
+    AlertTriangle,
+    Compass,
+    Gauge,
+    Map as MapIcon,
+    MapPin,
+    Navigation,
+    Route,
+} from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { TrackingMap } from '@/components/map/TrackingMap';
 import { useDevices, useLastLocation } from '@/hooks/useDevices';
 import { useLocationHistory } from '@/hooks/useLocation';
 import { useReverseGeocode } from '@/hooks/useGeocode';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorFallback } from '@/components/shared/ErrorFallback';
 import { getErrorMessage } from '@/lib/utils/errorMessage';
-import { Suspense, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 
 function TrackingContent() {
     const searchParams = useSearchParams();
@@ -38,7 +47,7 @@ function TrackingContent() {
 
     return (
         <>
-            <Header title="Live Tracking" subtitle="Real-time device location & Google Maps view" />
+            <Header title="Live Tracking" subtitle="Real-time device location & map telemetry" />
             <div className="flex-1 overflow-hidden flex flex-col p-6 gap-4">
                 {/* Device selector & controls */}
                 <div className="flex items-center gap-3 flex-wrap">
@@ -46,18 +55,13 @@ function TrackingContent() {
                         value={deviceId}
                         onChange={(e) => handleDeviceChange(e.target.value)}
                         disabled={devicesLoading}
-                        className="px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                        style={{
-                            background: 'var(--surface)',
-                            border: '1px solid var(--border)',
-                            color: 'var(--foreground)',
-                            minWidth: 220,
-                        }}
+                        className="input-field px-4 py-2.5 text-sm font-medium w-auto"
+                        style={{ minWidth: 220 }}
                     >
                         <option value="">Select device…</option>
                         {devices?.map((d) => (
                             <option key={d._id} value={d._id}>
-                                {d.name} {d.consentGranted ? '📍' : '🔇'}
+                                {d.name} ({d.consentGranted ? 'Consent On' : 'Consent Off'})
                             </option>
                         ))}
                     </select>
@@ -66,28 +70,38 @@ function TrackingContent() {
                         <button
                             type="button"
                             onClick={() => setShowTrail((v) => !v)}
-                            className="px-3.5 py-2 rounded-xl text-xs font-medium transition-all"
-                            style={{
-                                background: showTrail ? 'rgba(99,102,241,0.18)' : 'var(--surface)',
-                                border: `1px solid ${showTrail ? 'rgba(99,102,241,0.4)' : 'var(--border)'}`,
-                                color: showTrail ? 'var(--brand-400)' : 'var(--muted)',
-                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all border cursor-pointer"
+                            style={
+                                showTrail
+                                    ? {
+                                        background: 'var(--blue-50)',
+                                        borderColor: 'var(--blue-200)',
+                                        color: 'var(--blue-700)',
+                                    }
+                                    : {
+                                        background: 'var(--surface)',
+                                        borderColor: 'var(--border)',
+                                        color: 'var(--muted)',
+                                    }
+                            }
                         >
-                            {showTrail ? '〰 Trail On' : '〰 Trail Off'}
+                            <Route className="w-3.5 h-3.5" />
+                            {showTrail ? 'Trail On' : 'Trail Off'}
                         </button>
                     )}
 
                     {device && !device.consentGranted && (
                         <span
-                            className="px-3 py-1.5 rounded-full text-xs font-medium"
-                            style={{ background: 'var(--danger-surface)', color: 'var(--danger)' }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-orange-200"
+                            style={{ background: 'var(--orange-50)', color: 'var(--orange-700)' }}
                         >
-                            ⚠ Consent not granted
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            Consent not granted
                         </span>
                     )}
 
                     {location && (
-                        <span className="text-xs ml-auto" style={{ color: 'var(--muted)' }}>
+                        <span className="text-xs ml-auto font-medium text-slate-500">
                             Last update: {formatDistanceToNow(new Date(location.timestamp), { addSuffix: true })}
                         </span>
                     )}
@@ -95,15 +109,12 @@ function TrackingContent() {
 
                 {/* Live reverse-geocoded address bar */}
                 {shortAddress && (
-                    <div
-                        className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs"
-                        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                    >
-                        <span style={{ color: 'var(--foreground)' }}>📍 {shortAddress}</span>
-                        <span
-                            className="px-2 py-0.5 rounded-full shrink-0 text-[11px]"
-                            style={{ background: 'var(--surface-3)', color: 'var(--muted)' }}
-                        >
+                    <div className="app-card flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                        <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                            <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
+                            {shortAddress}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full shrink-0 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
                             {geocode?.provider === 'google' ? 'Google Geocoding' : 'OSM Nominatim'}
                         </span>
                     </div>
@@ -111,28 +122,29 @@ function TrackingContent() {
 
                 {/* Map */}
                 {devicesError ? (
-                    <ErrorFallback
-                        message={getErrorMessage(devicesError, 'Failed to load devices.')}
-                        onRetry={() => refetchDevices()}
-                    />
+                    <div className="app-card">
+                        <ErrorFallback
+                            message={getErrorMessage(devicesError, 'Failed to load devices.')}
+                            onRetry={() => refetchDevices()}
+                        />
+                    </div>
                 ) : !deviceId ? (
                     <EmptyState
-                        icon={<span className="text-2xl">🗺</span>}
+                        icon={<MapIcon className="w-7 h-7" />}
                         title="Select a device"
                         description="Choose a device above to see its location on the map."
                     />
                 ) : locationError ? (
-                    <ErrorFallback
-                        message={getErrorMessage(locationError, 'Failed to load device location.')}
-                        onRetry={() => refetchLocation()}
-                    />
+                    <div className="app-card">
+                        <ErrorFallback
+                            message={getErrorMessage(locationError, 'Failed to load device location.')}
+                            onRetry={() => refetchLocation()}
+                        />
+                    </div>
                 ) : locationLoading ? (
-                    <div className="flex-1 skeleton rounded-xl" />
+                    <div className="flex-1 skeleton rounded-2xl" />
                 ) : (
-                    <div
-                        className="relative flex-1 min-h-[400px] rounded-xl overflow-hidden"
-                        style={{ border: '1px solid var(--border)' }}
-                    >
+                    <div className="relative flex-1 min-h-[400px] rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-white">
                         <TrackingMap
                             location={location ?? null}
                             history={showTrail ? (history ?? []) : []}
@@ -141,15 +153,8 @@ function TrackingContent() {
                             accuracyLabel="Live GPS"
                         />
                         {!location && (
-                            <div className="absolute inset-0 z-[450] flex items-center justify-center pointer-events-none">
-                                <div
-                                    className="px-4 py-2.5 rounded-xl text-sm backdrop-blur-md"
-                                    style={{
-                                        background: 'rgba(22, 22, 42, 0.9)',
-                                        color: 'var(--muted)',
-                                        border: '1px solid var(--border-strong)',
-                                    }}
-                                >
+                            <div className="absolute inset-0 z-[450] flex items-center justify-center pointer-events-none p-4">
+                                <div className="px-5 py-3 rounded-xl text-sm font-medium backdrop-blur-md bg-white/95 text-slate-600 border border-slate-200 shadow-lg text-center">
                                     No location data yet — enable consent on the device, then push a location.
                                 </div>
                             </div>
@@ -161,18 +166,24 @@ function TrackingContent() {
                 {location && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
                         {[
-                            { label: 'Latitude', value: location.latitude.toFixed(6) },
-                            { label: 'Longitude', value: location.longitude.toFixed(6) },
-                            { label: 'Accuracy', value: location.accuracy ? `±${Math.round(location.accuracy)}m` : '—' },
-                            { label: 'Speed', value: location.speed != null ? `${(location.speed * 3.6).toFixed(1)} km/h` : '—' },
-                        ].map((item) => (
-                            <div key={item.label} className="glass-card px-4 py-3">
-                                <p className="text-xs" style={{ color: 'var(--muted)' }}>{item.label}</p>
-                                <p className="text-sm font-semibold font-mono mt-0.5" style={{ color: 'var(--foreground)' }}>
-                                    {item.value}
-                                </p>
-                            </div>
-                        ))}
+                            { label: 'Latitude', value: location.latitude.toFixed(6), icon: Compass, accent: 'text-blue-600' },
+                            { label: 'Longitude', value: location.longitude.toFixed(6), icon: Navigation, accent: 'text-blue-600' },
+                            { label: 'Accuracy', value: location.accuracy ? `±${Math.round(location.accuracy)}m` : '—', icon: MapPin, accent: 'text-orange-500' },
+                            { label: 'Speed', value: location.speed != null ? `${(location.speed * 3.6).toFixed(1)} km/h` : '—', icon: Gauge, accent: 'text-orange-500' },
+                        ].map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <div key={item.label} className="app-card px-4 py-3">
+                                    <div className="flex items-center justify-between">
+                                        <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                                        <Icon className={`w-3.5 h-3.5 ${item.accent}`} />
+                                    </div>
+                                    <p className="text-sm font-bold font-mono mt-1 text-slate-900">
+                                        {item.value}
+                                    </p>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>
@@ -182,7 +193,7 @@ function TrackingContent() {
 
 export default function TrackingPage() {
     return (
-        <Suspense fallback={<div className="flex-1 p-6"><div className="skeleton h-full rounded-xl" /></div>}>
+        <Suspense fallback={<div className="flex-1 p-6"><div className="skeleton h-full rounded-2xl" /></div>}>
             <TrackingContent />
         </Suspense>
     );

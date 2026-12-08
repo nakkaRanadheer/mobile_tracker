@@ -19,7 +19,7 @@ export function QrCodeBox({ value, size = 168, caption }: QrCodeBoxProps) {
         QRCode.toDataURL(value, {
             width: size,
             margin: 2,
-            color: { dark: '#0f0f1a', light: '#ffffff' },
+            color: { dark: '#0f172a', light: '#ffffff' },
         })
             .then((url) => {
                 if (!cancelled) {
@@ -41,7 +41,7 @@ export function QrCodeBox({ value, size = 168, caption }: QrCodeBoxProps) {
 
     if (qrError) {
         return (
-            <p className="text-xs text-center" style={{ color: 'var(--muted)' }}>
+            <p className="text-xs text-center text-slate-500">
                 QR preview unavailable — use Copy link instead.
             </p>
         );
@@ -50,10 +50,10 @@ export function QrCodeBox({ value, size = 168, caption }: QrCodeBoxProps) {
     if (!dataUrl) return null;
 
     return (
-        <div className="flex flex-col items-center gap-2 p-3 rounded-xl bg-white/95 w-fit mx-auto shadow-md">
+        <div className="flex flex-col items-center gap-2 p-3.5 rounded-2xl bg-white border border-blue-100 w-fit mx-auto shadow-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={dataUrl} alt="QR Code" width={size} height={size} className="rounded-md" />
-            {caption && <span className="text-[11px] font-medium text-slate-700">{caption}</span>}
+            <img src={dataUrl} alt="QR Code" width={size} height={size} className="rounded-lg" />
+            {caption && <span className="text-[11px] font-semibold text-blue-700">{caption}</span>}
         </div>
     );
 }
